@@ -17,7 +17,7 @@
   canvas{position:absolute;inset:0;width:100%;height:100%}
   .panel{position:relative;z-index:2;margin:0 auto calc(14px + env(safe-area-inset-bottom));
     width:min(760px,calc(100% - 24px));background:rgba(18,12,24,.72);border:1px solid var(--line);
-    border-radius:24px;padding:16px;backdrop-filter:blur(16px);box-shadow:0 24px 60px rgba(0,0,0,.65)}
+    border-radius:24px;padding:13px 16px;backdrop-filter:blur(16px);box-shadow:0 24px 60px rgba(0,0,0,.65)}
   .row{display:flex;gap:10px;flex-wrap:wrap}
   .input-wrap{flex:1;min-width:200px;position:relative}
   .input-wrap span{position:absolute;left:18px;top:50%;transform:translateY(-50%);pointer-events:none}
@@ -114,11 +114,11 @@ function edgeDepth(x,y){
 function buildAnchors(){
   anchors = [];
   const size = Math.min(W,H);
-  const fontPx = Math.max(10, size/38);
+  const fontPx = Math.max(11, Math.min(W,H)/34);
   ctx.font = '600 '+fontPx+'px Inter, system-ui, sans-serif';
   const label = phrase;
   const textW = Math.max(30, ctx.measureText(label).width);
-  const scale = size*0.40;               // corazón en píxeles
+  const scale = Math.min(W*0.465, H*0.44);               // corazón en píxeles
   const rowStep = fontPx*1.32;
   const colStep = textW + fontPx*0.55;
   let row = 0;
@@ -191,7 +191,7 @@ function draw(){
   const cx = W/2, cy = H/2;
   const beat = 1 + Math.pow(Math.max(0,Math.sin(now/430)),3)*0.03;
   const cosS = Math.cos(sway), sinS = Math.sin(sway);
-  const fontPx = Math.max(10, Math.min(W,H)/38);
+  const fontPx = Math.max(11, Math.min(W,H)/34);
   ctx.textAlign='center'; ctx.textBaseline='middle';
 
   // de atrás hacia adelante según profundidad
@@ -201,15 +201,16 @@ function draw(){
     const g = easeOut(t);
     if(g<=0) continue;
     // giro 3D: el volumen desplaza según profundidad
-    const rx = (a.x*cosS + a.depth*46*sinS) * beat;
+    const rx = (a.x*cosS + a.depth*Math.min(W,H)*0.16*sinS) * beat;
     const px = cx + a.sx*(1-g) + rx*g;
     const py = cy + a.sy*(1-g) + a.y*beat*g;
     const lightShift = sinS*0.22*(a.x>=0?-1:1) + a.jitter;
-    const fs = fontPx * (0.82 + a.depth*0.38) * (0.6+0.4*g);
+    const fs = fontPx * (0.72 + a.depth*0.62) * (0.6+0.4*g);
     ctx.font = '600 '+fs+'px Inter, system-ui, sans-serif';
-    ctx.globalAlpha = (0.35 + a.depth*0.65) * g;
+    ctx.globalAlpha = (0.28 + a.depth*0.72) * g;
+    ctx.shadowColor = theme.mid; ctx.shadowBlur = a.depth*a.depth*14;
     ctx.fillStyle = shade(a.depth, lightShift);
-    ctx.fillText(phrase, px, py);
+    ctx.fillText(phrase, px, py); ctx.shadowBlur = 0;
   }
   ctx.globalAlpha = 1;
 
@@ -218,7 +219,7 @@ function draw(){
     if(tw > .12) drawSparkle(cx + s.x*beat, cy + s.y*beat, s.r*tw, tw*.95);
   }
 
-  if(!dragging){ sway += swayVel; if(Math.abs(sway) > 0.55) swayVel *= -1; }
+  if(!dragging){ sway += swayVel; if(Math.abs(sway) > 0.85) swayVel *= -1; }
   requestAnimationFrame(draw);
 }
 resize();
@@ -228,7 +229,7 @@ requestAnimationFrame(draw);
 stage.addEventListener('pointerdown', e=>{ dragging=true; lastX=e.clientX; stage.setPointerCapture(e.pointerId); });
 stage.addEventListener('pointermove', e=>{
   if(!dragging) return;
-  sway = Math.max(-0.9, Math.min(0.9, sway + (e.clientX-lastX)*0.006));
+  sway = Math.max(-1.25, Math.min(1.25, sway + (e.clientX-lastX)*0.006));
   lastX = e.clientX;
 });
 stage.addEventListener('pointerup', ()=>dragging=false);
