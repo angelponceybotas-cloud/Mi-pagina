@@ -7,7 +7,7 @@
 <meta name="description" content="Hay un botón que no deberías presionar.">
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  body{min-height:100dvh;overflow:hidden;font-family:'Inter',system-ui,-apple-system,sans-serif;
+  body{min-height:100dvh;overflow-x:hidden;font-family:'Inter',system-ui,-apple-system,sans-serif;
     background:radial-gradient(120% 90% at 50% 38%, #ff2a2a 0%, #e00000 45%, #8f0000 100%);
     color:#1a0000;cursor:crosshair}
   /* Vidrio esmerilado: ruido + viñeta */
@@ -21,7 +21,7 @@
   #hands{position:fixed;inset:0;z-index:2;pointer-events:none}
   .hand{position:absolute;will-change:transform;transform-origin:50% 60%}
   .hand svg{display:block;overflow:visible}
-  main{position:relative;z-index:5;min-height:100dvh;display:flex;flex-direction:column;
+  main{position:relative;z-index:5;display:flex;flex-direction:column;
     justify-content:space-between;padding:34px 26px calc(30px + env(safe-area-inset-bottom))}
   .kicker{letter-spacing:5px;text-transform:uppercase;font-size:.68rem;font-weight:700;opacity:.75}
   h1{font-weight:300;font-size:clamp(2.3rem,8.5vw,5.2rem);line-height:1.04;letter-spacing:-1.5px;max-width:11ch;margin-top:14px}
@@ -40,6 +40,12 @@
   body.shake{animation:shake .5s}
   @keyframes shake{0%,100%{transform:none}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}
     60%{transform:translate(-5px,-3px)}80%{transform:translate(4px,3px)}}
+  section.extra{position:relative;z-index:5;min-height:92dvh;display:flex;flex-direction:column;
+    justify-content:center;padding:34px 26px}
+  section.extra h2{font-weight:300;font-size:clamp(2rem,7.5vw,4.2rem);line-height:1.06;
+    letter-spacing:-1.2px;max-width:13ch;margin-top:14px}
+  section.extra.last{min-height:78dvh}
+  main{min-height:100dvh}
   .credit{position:fixed;right:16px;top:16px;z-index:5;font-size:.7rem;letter-spacing:2px;
     text-transform:uppercase;opacity:.65;font-weight:700}
 </style>
@@ -63,6 +69,24 @@
     <button id="press">NO PRESIONES</button>
   </div>
 </main>
+<section class="extra">
+  <div class="kicker">Sigue bajando</div>
+  <h2>Ellas también bajan contigo.</h2>
+  <p class="small">Cada palma que ves pegada al vidrio siente tu luz. Muévela despacio
+    y mira cómo se acercan. Muévela rápido y se desesperan.</p>
+</section>
+<section class="extra">
+  <div class="kicker">Todavía estás aquí</div>
+  <h2>El vidrio es lo único que te separa.</h2>
+  <p class="small">No hay puerta. No hay llave. Solo un botón que ya sabes que no
+    debiste presionar, y unas manos que ya aprendieron tu nombre.</p>
+</section>
+<section class="extra last">
+  <div class="kicker">Fin del vidrio</div>
+  <h2>Gracias por visitar el otro lado.</h2>
+  <p class="small">Vuelve cuando quieras. Ellas van a seguir aquí, esperando tu luz.</p>
+  <p class="made" style="margin-top:26px">— Angel Isaac</p>
+</section>
 <div id="warn"></div>
 
 <script>
@@ -125,17 +149,13 @@ function loop(now){
     const age = Math.max(0, Math.min(1, (now-h.born)/700));
     const ease = 1-Math.pow(1-age,3);
     h.press += (ease - h.press)*0.08;
-    if(mode===2){
-      h.tx = pointer.x + h.ox + Math.sin(now/600+h.seed)*26;
-      h.ty = pointer.y + h.oy + Math.cos(now/520+h.seed)*26;
-      h.x += (h.tx-h.x)*h.speed;
-      h.y += (h.ty-h.y)*h.speed;
-      h.rot += ((Math.atan2(h.ty-h.y, h.tx-h.x)*57.3+90) - h.rot)*0.04;
-    } else {
-      // respiración leve contra el vidrio
-      h.x = h.tx + Math.sin(now/1600+h.seed)*4;
-      h.y = h.ty + Math.cos(now/1900+h.seed)*4;
-    }
+    // Siempre siguen tu luz, cada una a su ritmo
+    const hunger = mode===0 ? 0.35 : mode===1 ? 0.7 : 1.5;
+    h.tx = pointer.x + h.ox*(mode===0?2.2:1) + Math.sin(now/600+h.seed)*26;
+    h.ty = pointer.y + h.oy*(mode===0?2.2:1) + Math.cos(now/520+h.seed)*26;
+    h.x += (h.tx-h.x)*h.speed*hunger;
+    h.y += (h.ty-h.y)*h.speed*hunger;
+    h.rot += ((Math.atan2(h.ty-h.y, h.tx-h.x)*57.3+90) - h.rot)*0.035;
     const s = (0.55 + h.press*0.45) * (mode===2 ? 1.06 : 1);
     h.el.style.transform =
       `translate(${h.x-h.size/2}px, ${h.y-h.size*0.62}px) rotate(${h.rot}deg) scale(${s})`;
