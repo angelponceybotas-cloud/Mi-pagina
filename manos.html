@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Del otro lado del vidrio</title>
+<meta name="description" content="Hay un botón que no deberías presionar.">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{min-height:100dvh;overflow:hidden;font-family:'Inter',system-ui,-apple-system,sans-serif;
+    background:radial-gradient(120% 90% at 50% 38%, #ff2a2a 0%, #e00000 45%, #8f0000 100%);
+    color:#1a0000;cursor:crosshair}
+  /* Vidrio esmerilado: ruido + viñeta */
+  #frost{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.5;mix-blend-mode:overlay}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;
+    background:radial-gradient(90% 75% at 50% 45%, transparent 55%, rgba(40,0,0,.55) 100%)}
+  /* Luz detrás del vidrio que sigue tu dedo/cursor */
+  #light{position:fixed;width:340px;height:340px;border-radius:50%;pointer-events:none;z-index:1;
+    background:radial-gradient(circle, rgba(255,235,225,.95) 0%, rgba(255,190,170,.45) 35%, transparent 70%);
+    transform:translate(-50%,-50%);filter:blur(6px)}
+  #hands{position:fixed;inset:0;z-index:2;pointer-events:none}
+  .hand{position:absolute;will-change:transform;transform-origin:50% 60%}
+  .hand svg{display:block;overflow:visible}
+  main{position:relative;z-index:5;min-height:100dvh;display:flex;flex-direction:column;
+    justify-content:space-between;padding:34px 26px calc(30px + env(safe-area-inset-bottom))}
+  .kicker{letter-spacing:5px;text-transform:uppercase;font-size:.68rem;font-weight:700;opacity:.75}
+  h1{font-weight:300;font-size:clamp(2.3rem,8.5vw,5.2rem);line-height:1.04;letter-spacing:-1.5px;max-width:11ch;margin-top:14px}
+  .small{max-width:34ch;font-size:.92rem;line-height:1.55;opacity:.8;margin-top:18px}
+  .bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  .made{font-weight:300;font-size:clamp(1.25rem,4.5vw,2rem);line-height:1.15;max-width:16ch}
+  #press{background:#0d0000;color:#fff;border:none;padding:15px 26px;font-family:inherit;
+    font-size:.8rem;font-weight:700;letter-spacing:3px;cursor:pointer;border-radius:3px;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);transition:transform .15s,background .2s}
+  #press:hover{transform:translateY(-2px) rotate(-.5deg);background:#000}
+  #press:active{transform:scale(.96)}
+  #warn{position:fixed;left:50%;top:26px;transform:translate(-50%,-90px);z-index:9;
+    background:rgba(10,0,0,.88);color:#ffd9d9;padding:12px 22px;border-radius:999px;
+    font-weight:600;font-size:.92rem;transition:transform .4s;max-width:92vw;text-align:center}
+  #warn.show{transform:translate(-50%,0)}
+  body.shake{animation:shake .5s}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}
+    60%{transform:translate(-5px,-3px)}80%{transform:translate(4px,3px)}}
+  .credit{position:fixed;right:16px;top:16px;z-index:5;font-size:.7rem;letter-spacing:2px;
+    text-transform:uppercase;opacity:.65;font-weight:700}
+</style>
+</head>
+<body>
+<div id="light"></div>
+<div id="hands"></div>
+<canvas id="frost"></canvas>
+<div id="vignette"></div>
+<div class="credit">Por Angel Isaac</div>
+
+<main>
+  <div>
+    <div class="kicker">Vidrio esmerilado · No toques</div>
+    <h1>Algunas cosas se ven más claras desde el otro lado.</h1>
+    <p class="small">Detrás del vidrio hay algo. Lleva tiempo esperando, con la palma pegada,
+      mirando la luz que mueves. Mejor no lo despiertes.</p>
+  </div>
+  <div class="bottom">
+    <p class="made">Hecho despacio, a mano, a propósito.</p>
+    <button id="press">NO PRESIONES</button>
+  </div>
+</main>
+<div id="warn"></div>
+
+<script>
+// ---------- Mano en silueta (SVG: palma + dedos, difuminada tras el vidrio) ----------
+function handSVG(size, blur, opacity){
+  return `<svg width="${size}" height="${size*1.25}" viewBox="0 0 200 250"
+    style="filter:blur(${blur}px);opacity:${opacity}">
+    <g fill="#050000">
+      <ellipse cx="100" cy="165" rx="52" ry="66"/>
+      <rect x="34"  y="52"  width="21" height="96" rx="10.5" transform="rotate(-13 44 100)"/>
+      <rect x="66"  y="22"  width="22" height="122" rx="11" transform="rotate(-4 77 80)"/>
+      <rect x="98"  y="14"  width="22" height="130" rx="11" transform="rotate(3 109 80)"/>
+      <rect x="130" y="34"  width="20" height="106" rx="10" transform="rotate(11 140 85)"/>
+      <rect x="146" y="118" width="20" height="82" rx="10" transform="rotate(48 156 150)"/>
+    </g></svg>`;
+}
+
+const handsBox = document.getElementById('hands');
+const hands = [];
+function addHand(x, y, size, rot, blur, opacity, delay){
+  const el = document.createElement('div');
+  el.className = 'hand';
+  el.innerHTML = handSVG(size, blur, opacity);
+  handsBox.appendChild(el);
+  const h = {el, x, y, size, rot, tx:x, ty:y, born:performance.now()+delay,
+             press:0, seed:Math.random()*6.28, speed:.035+Math.random()*.05,
+             ox:(Math.random()-.5)*130, oy:(Math.random()-.5)*130};
+  hands.push(h);
+  return h;
+}
+// Las dos manos del inicio, como en el reel
+addHand(innerWidth*0.78, innerHeight*0.34, Math.min(innerWidth,innerHeight)*0.34, 8, 1.2, .96, 300);
+addHand(innerWidth*0.24, innerHeight*0.52, Math.min(innerWidth,innerHeight)*0.30, -78, 7, .8, 900);
+
+// ---------- Ruido de vidrio esmerilado ----------
+(function frost(){
+  const c = document.getElementById('frost');
+  c.width = innerWidth/2; c.height = innerHeight/2;
+  c.style.width='100%'; c.style.height='100%';
+  const x = c.getContext('2d');
+  const img = x.createImageData(c.width, c.height);
+  for(let i=0;i<img.data.length;i+=4){
+    const v = 118 + Math.random()*90;
+    img.data[i]=img.data[i+1]=img.data[i+2]=v; img.data[i+3]=42;
+  }
+  x.putImageData(img,0,0);
+})();
+
+// ---------- Luz y persecución ----------
+const light = document.getElementById('light');
+let pointer = {x:innerWidth/2, y:innerHeight/2};
+let mode = 0; // 0 calma · 1 vidrio lleno de manos · 2 te persiguen
+addEventListener('pointermove', e=>{ pointer.x=e.clientX; pointer.y=e.clientY; });
+addEventListener('pointerdown', e=>{ pointer.x=e.clientX; pointer.y=e.clientY; });
+
+function loop(now){
+  light.style.left = pointer.x+'px';
+  light.style.top  = pointer.y+'px';
+  for(const h of hands){
+    const age = Math.max(0, Math.min(1, (now-h.born)/700));
+    const ease = 1-Math.pow(1-age,3);
+    h.press += (ease - h.press)*0.08;
+    if(mode===2){
+      h.tx = pointer.x + h.ox + Math.sin(now/600+h.seed)*26;
+      h.ty = pointer.y + h.oy + Math.cos(now/520+h.seed)*26;
+      h.x += (h.tx-h.x)*h.speed;
+      h.y += (h.ty-h.y)*h.speed;
+      h.rot += ((Math.atan2(h.ty-h.y, h.tx-h.x)*57.3+90) - h.rot)*0.04;
+    } else {
+      // respiración leve contra el vidrio
+      h.x = h.tx + Math.sin(now/1600+h.seed)*4;
+      h.y = h.ty + Math.cos(now/1900+h.seed)*4;
+    }
+    const s = (0.55 + h.press*0.45) * (mode===2 ? 1.06 : 1);
+    h.el.style.transform =
+      `translate(${h.x-h.size/2}px, ${h.y-h.size*0.62}px) rotate(${h.rot}deg) scale(${s})`;
+    h.el.style.opacity = h.press;
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------- El botón que no debiste presionar ----------
+const warn = document.getElementById('warn');
+let warnTimer;
+function say(msg){
+  warn.textContent = msg; warn.classList.add('show');
+  clearTimeout(warnTimer); warnTimer=setTimeout(()=>warn.classList.remove('show'),3400);
+}
+const btn = document.getElementById('press');
+btn.addEventListener('click', ()=>{
+  mode++;
+  if(mode===1){
+    btn.textContent = 'TE DIJE QUE NO';
+    say('Despertaron. Ya están pegados al vidrio…');
+    document.body.classList.add('shake');
+    setTimeout(()=>document.body.classList.remove('shake'),550);
+    const n = innerWidth < 640 ? 14 : 22;
+    for(let i=0;i<n;i++){
+      addHand(
+        innerWidth*(0.06+Math.random()*0.88),
+        innerHeight*(0.08+Math.random()*0.84),
+        90+Math.random()*Math.min(innerWidth,innerHeight)*0.26,
+        Math.random()*360,
+        Math.random()*5,
+        .75+Math.random()*.25,
+        i*90
+      );
+    }
+  } else if(mode===2){
+    btn.textContent = 'CORRE';
+    say('Ahora van por tu dedo. Mueve el cursor… si puedes.');
+    document.body.classList.add('shake');
+    setTimeout(()=>document.body.classList.remove('shake'),550);
+  } else {
+    mode = 0;
+    btn.textContent = 'NO PRESIONES';
+    say('Se durmieron otra vez. No lo vuelvas a hacer.');
+    while(hands.length>2){ hands.pop().el.remove(); }
+    hands[0].tx=innerWidth*0.78; hands[0].ty=innerHeight*0.34; hands[0].rot=8;
+    hands[1].tx=innerWidth*0.24; hands[1].ty=innerHeight*0.52; hands[1].rot=-78;
+  }
+});
+</script>
+</body>
+</html>
