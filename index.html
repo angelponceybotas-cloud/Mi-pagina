@@ -253,6 +253,8 @@ const PRODUCTS = [
   {id:'peine', name:'Peine de madera', price:90, desc:'Antiestático, hecho a mano.'}
 ];
 const HOURS = ['10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
+// Número de WhatsApp de la barbería (código de país + número, sin espacios)
+const WA_NUMBER = '528781234567';
 
 // ---------- Utilidades ----------
 const $ = s => document.querySelector(s);
@@ -429,10 +431,24 @@ $('#bookingForm').addEventListener('submit', e=>{
   });
   store.set('nh-bookings', bookings);
   renderSlots(); renderMyBookings();
-  toast('¡Reserva confirmada! Tu folio es ' + folio);
+  toast('¡Reserva confirmada! Tu folio es ' + folio + '. Envíala por WhatsApp para apartar tu lugar.');
   document.getElementById('mis-reservas').scrollIntoView({behavior:'smooth'});
+  sendWhatsApp(folio);
 });
 
+function sendWhatsApp(folio){
+  const b = bookings.find(x=>x.folio===folio);
+  if(!b) return;
+  const s = SERVICES.find(x=>x.id===b.serviceId);
+  const barber = BARBERS.find(x=>x.id===b.barberId);
+  const fecha = new Date(b.date + 'T12:00:00')
+    .toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'});
+  const msg = `Hola Navaja & Honor 💈 Quiero confirmar mi reserva.\n\n` +
+    `Folio: ${b.folio}\nServicio: ${s.name} (${money(s.price)})\n` +
+    `Barbero: ${barber.name}\nFecha: ${fecha}\nHora: ${b.time} hrs\n` +
+    `Nombre: ${b.name}\nTeléfono: ${b.phone}`;
+  window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
+}
 function cancelBooking(folio){
   bookings = bookings.filter(b=>b.folio !== folio);
   store.set('nh-bookings', bookings);
@@ -458,7 +474,10 @@ function renderMyBookings(){
           <strong>${s.name}</strong> con ${barber.name}<br>
           <span style="color:var(--muted);text-transform:capitalize">${fecha} · ${b.time} hrs · ${money(s.price)}</span>
         </div>
-        <button class="btn small ghost" onclick="cancelBooking('${b.folio}')">Cancelar</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small" onclick="sendWhatsApp('${b.folio}')">Enviar por WhatsApp</button>
+          <button class="btn small ghost" onclick="cancelBooking('${b.folio}')">Cancelar</button>
+        </div>
       </div>`;
     }).join('');
 }
