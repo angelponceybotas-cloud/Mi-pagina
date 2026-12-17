@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Navaja &amp; Honor — Barbería Premium</title>
+<meta name="description" content="Barbería premium en Piedras Negras. Reserva tu cita en línea: cortes, barba y afeitado clásico.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d0f; --bg2:#151518; --card:#1b1b1f; --text:#f2ead9; --muted:#a89f8d;
+  --gold:#c9a24b; --gold2:#e6c877; --line:#2a2a30; --ok:#3fae6a; --bad:#d9534f;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+}
+body.light{
+  --bg:#f6f1e7; --bg2:#efe7d6; --card:#fffdf7; --text:#221c10; --muted:#6d6350;
+  --line:#ddd2ba; --shadow:0 10px 30px rgba(90,70,20,.15);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;line-height:1.55;transition:background .3s,color .3s}
+h1,h2,h3{font-family:'Playfair Display',serif;line-height:1.15}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:12px}
+.logo{font-family:'Playfair Display',serif;font-weight:800;font-size:1.25rem;letter-spacing:.5px}
+.logo span{color:var(--gold)}
+.nav nav{display:flex;gap:18px;font-size:.92rem;color:var(--muted)}
+.nav nav a:hover{color:var(--gold2)}
+@media(max-width:640px){.nav nav{display:none}}
+.btn{display:inline-block;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1405;font-weight:700;
+  padding:12px 22px;border:none;border-radius:999px;cursor:pointer;font-size:.95rem;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(201,162,75,.35)}
+.btn.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)}
+.btn.small{padding:8px 16px;font-size:.85rem}
+.icon-btn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;
+  width:40px;height:40px;cursor:pointer;font-size:1rem}
+.hero{padding:84px 0 64px;text-align:center;background:
+  radial-gradient(700px 320px at 50% -60px,rgba(201,162,75,.22),transparent 70%)}
+.hero .kicker{letter-spacing:4px;text-transform:uppercase;font-size:.75rem;color:var(--gold);font-weight:600}
+.hero h1{font-size:clamp(2.4rem,6vw,4rem);margin:14px 0}
+.hero h1 em{color:var(--gold2);font-style:normal}
+.hero p{color:var(--muted);max-width:560px;margin:0 auto 28px}
+section{padding:56px 0}
+.sec-title{text-align:center;margin-bottom:34px}
+.sec-title h2{font-size:clamp(1.7rem,4vw,2.3rem)}
+.sec-title p{color:var(--muted);margin-top:6px}
+.grid{display:grid;gap:18px}
+.grid.cols3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+.card h3{font-size:1.15rem;margin-bottom:6px}
+.card .price{color:var(--gold2);font-weight:700;font-size:1.2rem;margin:10px 0}
+.card p{color:var(--muted);font-size:.92rem}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:2px 10px;margin-bottom:10px}
+.filters{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:24px}
+.chip{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:999px;
+  padding:8px 18px;cursor:pointer;font-size:.88rem;font-weight:600}
+.chip.active{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.search{display:block;width:100%;max-width:420px;margin:0 auto 22px;padding:12px 18px;border-radius:999px;
+  border:1px solid var(--line);background:var(--card);color:var(--text);font-size:.95rem}
+.avatar{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:800;color:#1a1405;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));margin-bottom:14px}
+.stars{color:var(--gold2);letter-spacing:2px}
+form .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){form .row{grid-template-columns:1fr}}
+label{display:block;font-size:.85rem;font-weight:600;margin:14px 0 6px;color:var(--muted)}
+input,select{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);
+  background:var(--bg2);color:var(--text);font-size:.95rem}
+input:focus,select:focus{outline:2px solid var(--gold);border-color:transparent}
+.err{color:var(--bad);font-size:.8rem;min-height:1em;margin-top:4px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:8px}
+.slot{padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);
+  color:var(--text);cursor:pointer;font-weight:600;font-size:.88rem}
+.slot:hover:not(:disabled){border-color:var(--gold)}
+.slot.sel{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.slot:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.booking-card{max-width:640px;margin:0 auto}
+.reserva{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.reserva .folio{color:var(--gold2);font-weight:700}
+.empty{text-align:center;color:var(--muted);padding:26px 10px}
+.cart-line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--text);cursor:pointer}
+.total{display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem;padding-top:14px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--card);
+  border:1px solid var(--gold);color:var(--text);padding:13px 22px;border-radius:999px;box-shadow:var(--shadow);
+  transition:transform .35s;z-index:99;font-weight:600;max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+.wa{position:fixed;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;background:#25d366;
+  display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);z-index:60}
+footer{border-top:1px solid var(--line);padding:34px 0;text-align:center;color:var(--muted);font-size:.9rem}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="#">Navaja <span>&amp;</span> Honor</a>
+    <nav>
+      <a href="#servicios">Servicios</a>
+      <a href="#barberos">Barberos</a>
+      <a href="#productos">Productos</a>
+      <a href="#reservar">Reservar</a>
+      <a href="#mis-reservas">Mis reservas</a>
+    </nav>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">☀️</button>
+      <a class="btn small" href="#reservar">Reservar cita</a>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="kicker">Barbería premium · Piedras Negras</div>
+    <h1>El corte que te<br>mereces, <em>sin filas</em></h1>
+    <p>Reserva en línea en menos de un minuto. Elige servicio, barbero y horario; nosotros nos encargamos del resto.</p>
+    <a class="btn" href="#reservar">Reservar ahora</a>
+    <a class="btn ghost" href="#servicios" style="margin-left:8px">Ver servicios</a>
+  </div>
+</div>
+
+<section id="servicios">
+  <div class="wrap">
+    <div class="sec-title reveal"><h2>Servicios</h2><p>Precios en pesos mexicanos, sin sorpresas.</p></div>
+    <input class="search" id="search" type="search" placeholder="Buscar un servicio…" aria-label="Buscar servicio">
+    <div class="filters" id="filters">
+      <button class="chip active" data-cat="todos">Todos</button>
+      <button class="chip" data-cat="corte">Cortes</button>
+      <button class="chip" data-cat="barba">Barba</button>
+      <button class="chip" data-cat="combo">Combos</button>
+    </div>
+    <div class="grid cols3" id="servicesGrid"></div>
+  </div>
+</section>
+
+<section id="barberos" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="sec-title reveal"><h2>Nuestros barberos</h2><p>Elige a tu favorito al reservar.</p></div>
+    <div class="grid cols3" id="barbersGrid"></div>
+  </div>
+</section>
+
+<section id="productos">
+  <div class="wrap">
+    <div class="sec-title reveal"><h2>Productos</h2><p>Llévate el estilo a casa. Agrega al carrito y paga en sucursal.</p></div>
+    <div class="grid cols3" id="productsGrid"></div>
+    <div class="card" style="max-width:640px;margin:26px auto 0">
+      <h3>Tu carrito</h3>
+      <div id="cartBox"><p class="empty">Tu carrito está vacío.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="reservar" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="sec-title reveal"><h2>Reserva tu cita</h2><p>Domingos cerrado. Horario de 10:00 a 19:00.</p></div>
+    <div class="card booking-card">
+      <form id="bookingForm" novalidate>
+        <div class="row">
+          <div>
+            <label for="fService">Servicio</label>
+            <select id="fService" required></select>
+          </div>
+          <div>
+            <label for="fBarber">Barbero</label>
+            <select id="fBarber" required></select>
+          </div>
+        </div>
+        <label for="fDate">Fecha</label>
+        <input type="date" id="fDate" required>
+        <div class="err" id="dateErr"></div>
+        <label>Hora disponible</label>
+        <div class="slots" id="slots"></div>
+        <div class="err" id="slotErr"></div>
+        <div class="row">
+          <div>
+            <label for="fName">Tu nombre</label>
+            <input id="fName" type="text" placeholder="Ej. Angel Isaac" autocomplete="name">
+            <div class="err" id="nameErr"></div>
+          </div>
+          <div>
+            <label for="fPhone">Teléfono (10 dígitos)</label>
+            <input id="fPhone" type="tel" inputmode="numeric" placeholder="878 123 4567" autocomplete="tel">
+            <div class="err" id="phoneErr"></div>
+          </div>
+        </div>
+        <button class="btn" type="submit" style="width:100%;margin-top:18px">Confirmar reserva</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="mis-reservas">
+  <div class="wrap">
+    <div class="sec-title reveal"><h2>Mis reservas</h2><p>Se guardan en tu teléfono. Puedes cancelar cuando quieras.</p></div>
+    <div style="max-width:640px;margin:0 auto;display:grid;gap:14px" id="myBookings"></div>
+  </div>
+</section>
+
+<section style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="sec-title reveal"><h2>Lo que dicen los clientes</h2></div>
+    <div class="grid cols3">
+      <div class="card reveal"><div class="stars">★★★★★</div><p style="margin-top:10px">“El mejor fade de Piedras Negras, y reservar me tomó 30 segundos.”</p><p style="margin-top:10px"><strong>— Diego R.</strong></p></div>
+      <div class="card reveal"><div class="stars">★★★★★</div><p style="margin-top:10px">“El afeitado con navaja es otro nivel. Salí como nuevo.”</p><p style="margin-top:10px"><strong>— Marco T.</strong></p></div>
+      <div class="card reveal"><div class="stars">★★★★★</div><p style="margin-top:10px">“Puntuales, limpios y el ambiente está de lujo.”</p><p style="margin-top:10px"><strong>— Luis F.</strong></p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Navaja &amp; Honor</strong> · Av. López Mateos 123, Piedras Negras, Coah.</p>
+    <p>Lunes a sábado · 10:00–19:00 · Tel. 878 123 4567</p>
+    <p style="margin-top:10px">Página creada por Angel Isaac 💈</p>
+  </div>
+</footer>
+
+<a class="wa" href="https://wa.me/528781234567?text=Hola%2C%20quiero%20reservar%20una%20cita" target="_blank" rel="noopener" aria-label="WhatsApp">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>
+</a>
+<div id="toast" role="status"></div>
+
+<script>
+// ---------- Datos ----------
+const SERVICES = [
+  {id:'corte-clasico', name:'Corte clásico', cat:'corte', price:180, mins:40, desc:'Corte a tijera y máquina, lavado y peinado incluidos.'},
+  {id:'fade', name:'Fade / Degradado', cat:'corte', price:220, mins:45, desc:'Degradado preciso a tu gusto: bajo, medio o alto.'},
+  {id:'corte-nino', name:'Corte niño', cat:'corte', price:150, mins:30, desc:'Para menores de 12 años, con paciencia y buena onda.'},
+  {id:'barba', name:'Arreglo de barba', cat:'barba', price:150, mins:30, desc:'Perfilado, navaja y aceites esenciales.'},
+  {id:'afeitado', name:'Afeitado clásico', cat:'barba', price:200, mins:40, desc:'Toalla caliente, espuma y navaja, como antes.'},
+  {id:'combo', name:'Combo Corte + Barba', cat:'combo', price:320, mins:70, desc:'El paquete completo. Sales renovado.'},
+  {id:'combo-premium', name:'Combo Premium', cat:'combo', price:450, mins:90, desc:'Corte, barba, afeitado, facial exprés y bebida.'}
+];
+const BARBERS = [
+  {id:'raul', name:'Raúl "La Navaja"', specialty:'Fades y diseños', years:8},
+  {id:'kevin', name:'Kevin', specialty:'Corte clásico y tijera', years:5},
+  {id:'omar', name:'Omar', specialty:'Barba y afeitado clásico', years:10}
+];
+const PRODUCTS = [
+  {id:'cera', name:'Cera mate fijación fuerte', price:180, desc:'Acabado natural, 100 g.'},
+  {id:'aceite', name:'Aceite para barba', price:220, desc:'Argán y jojoba, 30 ml.'},
+  {id:'pomada', name:'Pomada clásica', price:160, desc:'Brillo medio, aroma a sándalo.'},
+  {id:'shampoo', name:'Shampoo anticaspa', price:140, desc:'Uso diario, 250 ml.'},
+  {id:'balsamo', name:'Bálsamo post-afeitado', price:190, desc:'Calma e hidrata la piel.'},
+  {id:'peine', name:'Peine de madera', price:90, desc:'Antiestático, hecho a mano.'}
+];
+const HOURS = ['10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
+
+// ---------- Utilidades ----------
+const $ = s => document.querySelector(s);
+const money = n => '$' + n.toLocaleString('es-MX',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' MXN';
+const store = {
+  get(k, d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(e){ return d; } },
+  set(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+};
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+// ---------- Tema ----------
+if(store.get('nh-theme','dark') === 'light'){ document.body.classList.add('light'); $('#themeBtn').textContent='🌙'; }
+$('#themeBtn').addEventListener('click', ()=>{
+  const light = document.body.classList.toggle('light');
+  $('#themeBtn').textContent = light ? '🌙' : '☀️';
+  store.set('nh-theme', light ? 'light' : 'dark');
+});
+
+// ---------- Servicios ----------
+let activeCat = 'todos', query = '';
+function renderServices(){
+  const list = SERVICES.filter(s =>
+    (activeCat==='todos' || s.cat===activeCat) &&
+    s.name.toLowerCase().includes(query.toLowerCase()));
+  $('#servicesGrid').innerHTML = list.length ? list.map(s=>`
+    <div class="card reveal in">
+      <span class="tag">${s.cat}</span>
+      <h3>${s.name}</h3><p>${s.desc}</p>
+      <div class="price">${money(s.price)} <span style="color:var(--muted);font-size:.8rem;font-weight:500">· ${s.mins} min</span></div>
+      <button class="btn small" onclick="pickService('${s.id}')">Reservar este</button>
+    </div>`).join('')
+    : '<p class="empty">Ningún servicio coincide con tu búsqueda.</p>';
+}
+function pickService(id){
+  $('#fService').value = id;
+  document.getElementById('reservar').scrollIntoView({behavior:'smooth'});
+  toast('Servicio elegido. Ahora escoge fecha y hora.');
+}
+$('#filters').addEventListener('click', e=>{
+  if(!e.target.dataset.cat) return;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  e.target.classList.add('active'); activeCat = e.target.dataset.cat; renderServices();
+});
+$('#search').addEventListener('input', e=>{ query = e.target.value; renderServices(); });
+
+// ---------- Barberos ----------
+$('#barbersGrid').innerHTML = BARBERS.map(b=>`
+  <div class="card reveal in">
+    <div class="avatar">${b.name.charAt(0)}</div>
+    <h3>${b.name}</h3>
+    <p>${b.specialty}</p>
+    <p style="margin-top:6px">${b.years} años de experiencia</p>
+    <button class="btn small" style="margin-top:14px" onclick="pickBarber('${b.id}')">Reservar con él</button>
+  </div>`).join('');
+function pickBarber(id){
+  $('#fBarber').value = id; renderSlots();
+  document.getElementById('reservar').scrollIntoView({behavior:'smooth'});
+  toast('Barbero elegido. Ahora escoge fecha y hora.');
+}
+
+// ---------- Productos y carrito ----------
+let cart = store.get('nh-cart', {});
+function renderProducts(){
+  $('#productsGrid').innerHTML = PRODUCTS.map(p=>`
+    <div class="card reveal in">
+      <h3>${p.name}</h3><p>${p.desc}</p>
+      <div class="price">${money(p.price)}</div>
+      <button class="btn small" onclick="addToCart('${p.id}')">Agregar al carrito</button>
+    </div>`).join('');
+}
+function addToCart(id){
+  cart[id] = (cart[id]||0) + 1; store.set('nh-cart', cart); renderCart();
+  toast(PRODUCTS.find(p=>p.id===id).name + ' agregado al carrito.');
+}
+function changeQty(id, delta){
+  cart[id] = (cart[id]||0) + delta;
+  if(cart[id] <= 0) delete cart[id];
+  store.set('nh-cart', cart); renderCart();
+}
+function renderCart(){
+  const ids = Object.keys(cart);
+  if(!ids.length){ $('#cartBox').innerHTML = '<p class="empty">Tu carrito está vacío.</p>'; return; }
+  let total = 0;
+  $('#cartBox').innerHTML = ids.map(id=>{
+    const p = PRODUCTS.find(x=>x.id===id); total += p.price * cart[id];
+    return `<div class="cart-line">
+      <div><strong>${p.name}</strong><br><span style="color:var(--muted)">${money(p.price)} c/u</span></div>
+      <div class="qty">
+        <button onclick="changeQty('${id}',-1)" aria-label="Quitar uno">−</button>
+        <strong>${cart[id]}</strong>
+        <button onclick="changeQty('${id}',1)" aria-label="Agregar uno">+</button>
+      </div>
+      <strong>${money(p.price * cart[id])}</strong>
+    </div>`;
+  }).join('') + `<div class="total"><span>Total a pagar en sucursal</span><span>${money(total)}</span></div>
+  <button class="btn" style="width:100%;margin-top:16px" onclick="checkout()">Apartar productos</button>`;
+}
+function checkout(){
+  cart = {}; store.set('nh-cart', cart); renderCart();
+  toast('¡Productos apartados! Pásate por ellos en sucursal.');
+}
+
+// ---------- Reservas ----------
+let bookings = store.get('nh-bookings', []);
+let selectedSlot = null;
+
+$('#fService').innerHTML = SERVICES.map(s=>`<option value="${s.id}">${s.name} — ${money(s.price)}</option>`).join('');
+$('#fBarber').innerHTML = BARBERS.map(b=>`<option value="${b.id}">${b.name}</option>`).join('');
+
+const dateInput = $('#fDate');
+const today = new Date(); today.setHours(0,0,0,0);
+dateInput.min = today.toISOString().slice(0,10);
+dateInput.value = dateInput.min;
+
+function takenSlots(date, barberId){
+  return bookings.filter(b=>b.date===date && b.barberId===barberId).map(b=>b.time);
+}
+function renderSlots(){
+  const date = dateInput.value, barberId = $('#fBarber').value;
+  const d = new Date(date + 'T12:00:00');
+  const box = $('#slots');
+  selectedSlot = null;
+  if(!date){ box.innerHTML = '<p class="empty">Elige una fecha primero.</p>'; return; }
+  if(d.getDay() === 0){
+    box.innerHTML = '<p class="empty">Los domingos cerramos. Elige otro día.</p>'; return;
+  }
+  const taken = takenSlots(date, barberId);
+  const now = new Date();
+  box.innerHTML = HOURS.map(h=>{
+    const past = d.toDateString() === now.toDateString() &&
+      parseInt(h) <= now.getHours();
+    const busy = taken.includes(h);
+    return `<button type="button" class="slot" data-time="${h}" ${busy||past?'disabled':''}>${h}</button>`;
+  }).join('');
+  box.querySelectorAll('.slot:not(:disabled)').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      box.querySelectorAll('.slot').forEach(b=>b.classList.remove('sel'));
+      btn.classList.add('sel'); selectedSlot = btn.dataset.time;
+      $('#slotErr').textContent = '';
+    });
+  });
+}
+dateInput.addEventListener('change', renderSlots);
+$('#fBarber').addEventListener('change', renderSlots);
+
+$('#fPhone').addEventListener('input', e=>{
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,10);
+});
+
+$('#bookingForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const name = $('#fName').value.trim();
+  const phone = $('#fPhone').value.trim();
+  const date = dateInput.value;
+  let ok = true;
+  $('#nameErr').textContent = name.length >= 3 ? '' : 'Escribe tu nombre.';
+  if(name.length < 3) ok = false;
+  $('#phoneErr').textContent = phone.length === 10 ? '' : 'El teléfono debe tener 10 dígitos.';
+  if(phone.length !== 10) ok = false;
+  $('#dateErr').textContent = date ? '' : 'Elige una fecha.';
+  if(!date) ok = false;
+  $('#slotErr').textContent = selectedSlot ? '' : 'Elige una hora disponible.';
+  if(!selectedSlot) ok = false;
+  if(!ok) return;
+
+  const folio = 'NH-' + Math.random().toString(36).slice(2,7).toUpperCase();
+  bookings.push({
+    folio, name, phone, date, time: selectedSlot,
+    serviceId: $('#fService').value, barberId: $('#fBarber').value
+  });
+  store.set('nh-bookings', bookings);
+  renderSlots(); renderMyBookings();
+  toast('¡Reserva confirmada! Tu folio es ' + folio);
+  document.getElementById('mis-reservas').scrollIntoView({behavior:'smooth'});
+});
+
+function cancelBooking(folio){
+  bookings = bookings.filter(b=>b.folio !== folio);
+  store.set('nh-bookings', bookings);
+  renderSlots(); renderMyBookings();
+  toast('Reserva ' + folio + ' cancelada. El horario quedó libre.');
+}
+function renderMyBookings(){
+  const box = $('#myBookings');
+  if(!bookings.length){
+    box.innerHTML = '<div class="card empty">Todavía no tienes reservas. ¡Haz la primera!</div>';
+    return;
+  }
+  box.innerHTML = bookings
+    .slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+    .map(b=>{
+      const s = SERVICES.find(x=>x.id===b.serviceId);
+      const barber = BARBERS.find(x=>x.id===b.barberId);
+      const fecha = new Date(b.date + 'T12:00:00')
+        .toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'});
+      return `<div class="card reserva">
+        <div>
+          <div class="folio">Folio ${b.folio}</div>
+          <strong>${s.name}</strong> con ${barber.name}<br>
+          <span style="color:var(--muted);text-transform:capitalize">${fecha} · ${b.time} hrs · ${money(s.price)}</span>
+        </div>
+        <button class="btn small ghost" onclick="cancelBooking('${b.folio}')">Cancelar</button>
+      </div>`;
+    }).join('');
+}
+
+// ---------- Animaciones al hacer scroll ----------
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{ if(en.isIntersecting) en.target.classList.add('in'); });
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+// ---------- Inicio ----------
+renderServices();
+renderProducts();
+renderCart();
+renderSlots();
+renderMyBookings();
+</script>
+</body>
+</html>
