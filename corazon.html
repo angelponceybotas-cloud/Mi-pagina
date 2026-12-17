@@ -91,7 +91,7 @@ const PRESETS = ['te amo','i love you','je t’aime','ich liebe dich','te quiero
 
 let theme = THEMES[0], phrase = 'te amo';
 let anchors = [], sparkles = [], bornAt = performance.now();
-let sway = 0, swayVel = 0.0045, dragging = false, lastX = 0;
+let sway = 0, swayVel = 0.009, dragging = false, lastX = 0;
 
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const stage = document.getElementById('stage');
@@ -132,13 +132,15 @@ function buildAnchors(){
       const half = (textW/2)/scale;
       if(!heartInside(x-half,y) || !heartInside(x+half,y)) continue;
       const depth = Math.sqrt(edgeDepth(x,y));   // volumen
-      anchors.push({
-        x:px, y:py, depth,
-        sx:(Math.random()*2-1)*W*0.55,            // origen disperso
-        sy:(Math.random()*2-1)*H*0.55,
-        delay: Math.random()*0.55,
-        jitter:(Math.random()-0.5)*0.14
-      });
+      for(const side of [1,-1]){
+        anchors.push({
+          x:px, y:py, depth, z: side*depth*scale*0.52,
+          sx:(Math.random()*2-1)*W*0.55,
+          sy:(Math.random()*2-1)*H*0.55,
+          delay: Math.random()*0.55,
+          jitter:(Math.random()-0.5)*0.14
+        });
+      }
     }
   }
   sparkles = Array.from({length:26},()=>({
@@ -194,23 +196,32 @@ function draw(){
   const fontPx = Math.max(11, Math.min(W,H)/34);
   ctx.textAlign='center'; ctx.textBaseline='middle';
 
-  // de atrás hacia adelante según profundidad
-  const sorted = anchors.slice().sort((a,b)=>a.depth-b.depth);
-  for(const a of sorted){
+  // Rotación 360° real: cada frase vive en el volumen del corazón
+  const items = [];
+  for(const a of anchors){
     const t = Math.max(0, Math.min(1, (now-bornAt)/1500 - a.delay));
     const g = easeOut(t);
     if(g<=0) continue;
-    // giro 3D: el volumen desplaza según profundidad
-    const rx = (a.x*cosS + a.depth*Math.min(W,H)*0.16*sinS) * beat;
-    const px = cx + a.sx*(1-g) + rx*g;
-    const py = cy + a.sy*(1-g) + a.y*beat*g;
-    const lightShift = sinS*0.22*(a.x>=0?-1:1) + a.jitter;
-    const fs = fontPx * (0.72 + a.depth*0.62) * (0.6+0.4*g);
+    const rx = a.x*cosS + a.z*sinS;
+    const rz = -a.x*sinS + a.z*cosS;
+    const persp = 900/(900-rz);
+    items.push({a,g,rz,persp,
+      px: cx + a.sx*(1-g) + rx*beat*persp*g,
+      py: cy + a.sy*(1-g) + a.y*beat*persp*g});
+  }
+  items.sort((p,q)=>p.rz-q.rz);
+  const maxZ = Math.min(W,H)*0.24;
+  for(const it of items){
+    const a = it.a;
+    const facing = Math.max(0, Math.min(1, it.rz/maxZ*0.5+0.5));
+    const lightShift = (facing-0.5)*0.55 + a.jitter;
+    const fs = fontPx * (0.78 + a.depth*0.4) * it.persp * (0.6+0.4*it.g);
     ctx.font = '600 '+fs+'px Inter, system-ui, sans-serif';
-    ctx.globalAlpha = (0.28 + a.depth*0.72) * g;
-    ctx.shadowColor = theme.mid; ctx.shadowBlur = a.depth*a.depth*14;
+    ctx.globalAlpha = (0.16 + facing*0.84) * it.g;
     ctx.fillStyle = shade(a.depth, lightShift);
-    ctx.fillText(phrase, px, py); ctx.shadowBlur = 0;
+    ctx.shadowColor = theme.mid; ctx.shadowBlur = facing*facing*13;
+    ctx.fillText(phrase, it.px, it.py);
+    ctx.shadowBlur = 0;
   }
   ctx.globalAlpha = 1;
 
@@ -219,7 +230,7 @@ function draw(){
     if(tw > .12) drawSparkle(cx + s.x*beat, cy + s.y*beat, s.r*tw, tw*.95);
   }
 
-  if(!dragging){ sway += swayVel; if(Math.abs(sway) > 0.85) swayVel *= -1; }
+  if(!dragging){ sway += swayVel; swayVel += (0.009-swayVel)*0.015; }
   requestAnimationFrame(draw);
 }
 resize();
@@ -229,7 +240,7 @@ requestAnimationFrame(draw);
 stage.addEventListener('pointerdown', e=>{ dragging=true; lastX=e.clientX; stage.setPointerCapture(e.pointerId); });
 stage.addEventListener('pointermove', e=>{
   if(!dragging) return;
-  sway = Math.max(-1.25, Math.min(1.25, sway + (e.clientX-lastX)*0.006));
+  sway += (e.clientX-lastX)*0.012; swayVel = (e.clientX-lastX)*0.0016;
   lastX = e.clientX;
 });
 stage.addEventListener('pointerup', ()=>dragging=false);
