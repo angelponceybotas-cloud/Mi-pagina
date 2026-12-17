@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corazón 3D de palabras</title>
+<meta name="description" content="Escribe una palabra y mírala formar un corazón 3D girando, hecho con matemáticas puras.">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#07060a;color:#f5eef2;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+    min-height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+  header{padding:16px 20px 4px;text-align:center}
+  h1{font-size:clamp(1.3rem,4vw,2rem);letter-spacing:.5px}
+  h1 span{color:#ff5c8a}
+  p.sub{color:#b8a6b4;font-size:.92rem;margin-top:4px}
+  #stage{flex:1;position:relative;touch-action:none;cursor:grab}
+  #stage:active{cursor:grabbing}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  .panel{padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:rgba(16,12,20,.92);
+    border-top:1px solid #2b2133;backdrop-filter:blur(8px)}
+  .row{display:flex;gap:10px;max-width:720px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+  input[type=text]{flex:1;min-width:180px;padding:13px 18px;border-radius:999px;border:1px solid #3a2b45;
+    background:#120d18;color:#fff;font-size:1.05rem;text-align:center}
+  input[type=text]:focus{outline:2px solid #ff5c8a;border-color:transparent}
+  button{padding:13px 20px;border-radius:999px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;
+    background:linear-gradient(135deg,#ff5c8a,#ff2e63);color:#fff;transition:transform .15s}
+  button:hover{transform:translateY(-1px)}
+  button.ghost{background:#1d1626;color:#e9d9e4;border:1px solid #3a2b45}
+  .themes{display:flex;gap:8px;justify-content:center;margin-top:12px}
+  .dot{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+  .dot.active{border-color:#fff;transform:scale(1.12)}
+  .hint{text-align:center;color:#8d7a8c;font-size:.8rem;margin-top:10px}
+  #toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-80px);background:#1d1626;
+    border:1px solid #ff5c8a;color:#fff;padding:11px 20px;border-radius:999px;transition:transform .35s;
+    font-weight:600;z-index:9;max-width:92vw;text-align:center}
+  #toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Un corazón hecho de <span>tus palabras</span> ❤️</h1>
+  <p class="sub">Escribe una palabra o frase de 2 palabras y mírala girar en 3D.</p>
+</header>
+
+<div id="stage"><canvas id="cv"></canvas></div>
+
+<div class="panel">
+  <div class="row">
+    <input type="text" id="word" maxlength="24" placeholder="Ej. te amo" autocomplete="off" aria-label="Tu palabra o frase">
+    <button id="go">Crear corazón</button>
+    <button class="ghost" id="share">Compartir</button>
+    <button class="ghost" id="shot">Guardar imagen</button>
+  </div>
+  <div class="themes" id="themes"></div>
+  <p class="hint">Arrastra para girarlo con el dedo o el mouse · Hecho con matemáticas puras, sin imágenes</p>
+</div>
+<div id="toast"></div>
+
+<script>
+// ---------- Corazón 3D: superficie implícita de Taubin ----------
+// (x² + 9/4·y² + z² − 1)³ − x²·z³ − 9/40·y²·z³ = 0
+const POINTS = [];
+(function buildHeart(){
+  const target = 5200;
+  let guard = 0;
+  while(POINTS.length < target && guard++ < 900000){
+    const x = (Math.random()*2 - 1) * 1.25;
+    const y = (Math.random()*2 - 1) * 1.25;
+    const z = (Math.random()*2 - 1) * 1.25;
+    const a = x*x + 2.25*y*y + z*z - 1;
+    const f = a*a*a - x*x*z*z*z - (9/40)*y*y*z*z*z;
+    if(Math.abs(f) < 0.012){
+      // Gradiente = normal de la superficie, para iluminar
+      const e = 0.01;
+      const fx = ((Math.pow((x+e)*(x+e)+2.25*y*y+z*z-1,3) - (x+e)*(x+e)*z*z*z - (9/40)*y*y*z*z*z) - f) / e;
+      const fy = ((Math.pow(x*x+2.25*(y+e)*(y+e)+z*z-1,3) - x*x*z*z*z - (9/40)*(y+e)*(y+e)*z*z*z) - f) / e;
+      const fz = ((Math.pow(x*x+2.25*y*y+(z+e)*(z+e)-1,3) - x*x*(z+e)*(z+e)*(z+e) - (9/40)*y*y*(z+e)*(z+e)*(z+e)) - f) / e;
+      const len = Math.hypot(fx, fy, fz) || 1;
+      POINTS.push({x, y: z, z: -y, nx: fx/len, ny: fz/len, nz: -fy/len});
+    }
+  }
+})();
+
+const THEMES = [
+  {name:'Rosa',   c1:'#ff2e63', c2:'#ff9eb8', bg:'#07060a'},
+  {name:'Dorado', c1:'#c9a24b', c2:'#ffe9a8', bg:'#0a0805'},
+  {name:'Violeta',c1:'#8b5cf6', c2:'#d8b4fe', bg:'#08060f'},
+  {name:'Menta',  c1:'#10b981', c2:'#a7f3d0', bg:'#050a08'},
+  {name:'Cielo',  c1:'#0ea5e9', c2:'#bae6fd', bg:'#05080d'}
+];
+let theme = THEMES[0];
+let phrase = 'te amo';
+let angleY = 0, angleX = 0.25, velY = 0.012, dragging = false, lastX = 0, lastY = 0;
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const stage = document.getElementById('stage');
+let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+function resize(){
+  W = stage.clientWidth; H = stage.clientHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize); resize();
+
+function hexLerp(a, b, t){
+  const pa = [1,3,5].map(i=>parseInt(a.slice(i,i+2),16));
+  const pb = [1,3,5].map(i=>parseInt(b.slice(i,i+2),16));
+  return 'rgb(' + pa.map((v,i)=>Math.round(v + (pb[i]-v)*t)).join(',') + ')';
+}
+
+function draw(){
+  ctx.fillStyle = theme.bg;
+  ctx.fillRect(0, 0, W, H);
+  const cell = Math.max(8, Math.min(W, H) / 52);
+  const cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
+  const grid = new Array(cols * rows).fill(null);
+  const scale = Math.min(W, H) * 0.34;
+  const beat = 1 + Math.sin(performance.now() / 420) * 0.035; // latido
+  const cy = Math.cos(angleY), sy = Math.sin(angleY);
+  const cx = Math.cos(angleX), sx = Math.sin(angleX);
+  const chars = (phrase + ' ').split('');
+
+  for(let i = 0; i < POINTS.length; i++){
+    const p = POINTS[i];
+    // Rotación Y luego X
+    let x = p.x * cy + p.z * sy;
+    let z = -p.x * sy + p.z * cy;
+    let y = p.y * cx - z * sx;
+    z = p.y * sx + z * cx;
+    let nx = p.nx * cy + p.nz * sy;
+    let nz = -p.nx * sy + p.nz * cy;
+    let ny = p.ny * cx - nz * sx;
+    nz = p.ny * sx + nz * cx;
+    if(nz < -0.15) continue; // cara trasera
+    const persp = 3.2 / (3.2 - z);
+    const px = W/2 + x * scale * beat * persp;
+    const py = H/2 - y * scale * beat * persp;
+    const gx = Math.floor(px / cell), gy = Math.floor(py / cell);
+    if(gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
+    const idx = gy * cols + gx;
+    const light = Math.max(0, (nx * -0.45 + ny * 0.75 + nz * 0.65));
+    if(!grid[idx] || z > grid[idx].z){
+      grid[idx] = {z, light, ch: chars[i % chars.length]};
+    }
+  }
+
+  ctx.font = '700 ' + cell + 'px ui-monospace, Menlo, Consolas, monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for(let gy = 0; gy < rows; gy++){
+    for(let gx = 0; gx < cols; gx++){
+      const c = grid[gy * cols + gx];
+      if(!c || c.ch === ' ') continue;
+      const t = Math.min(1, 0.25 + c.light * 0.95);
+      ctx.fillStyle = hexLerp(theme.c1, theme.c2, t);
+      ctx.globalAlpha = 0.45 + t * 0.55;
+      ctx.fillText(c.ch, gx * cell + cell/2, gy * cell + cell/2);
+    }
+  }
+  ctx.globalAlpha = 1;
+  if(!dragging){ angleY += velY; velY += (0.012 - velY) * 0.02; }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// ---------- Interacción ----------
+stage.addEventListener('pointerdown', e=>{ dragging = true; lastX = e.clientX; lastY = e.clientY; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e=>{
+  if(!dragging) return;
+  angleY += (e.clientX - lastX) * 0.01;
+  angleX = Math.max(-1.1, Math.min(1.1, angleX + (e.clientY - lastY) * 0.008));
+  velY = (e.clientX - lastX) * 0.0012;
+  lastX = e.clientX; lastY = e.clientY;
+});
+stage.addEventListener('pointerup', ()=> dragging = false);
+stage.addEventListener('pointercancel', ()=> dragging = false);
+
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+const input = document.getElementById('word');
+function applyPhrase(raw){
+  const clean = raw.trim().replace(/\s+/g, ' ');
+  if(!clean){ toast('Escribe una palabra primero ❤️'); return false; }
+  if(clean.split(' ').length > 2){ toast('Máximo 2 palabras, para que no se sature'); return false; }
+  phrase = clean.toLowerCase();
+  input.value = clean;
+  document.title = '❤️ ' + clean;
+  return true;
+}
+document.getElementById('go').addEventListener('click', ()=>{
+  if(applyPhrase(input.value)) toast('Corazón creado con "' + phrase + '" ❤️');
+});
+input.addEventListener('keydown', e=>{ if(e.key === 'Enter') document.getElementById('go').click(); });
+
+// Temas
+const themesBox = document.getElementById('themes');
+THEMES.forEach((t, i)=>{
+  const b = document.createElement('button');
+  b.className = 'dot' + (i === 0 ? ' active' : '');
+  b.style.background = 'linear-gradient(135deg,' + t.c1 + ',' + t.c2 + ')';
+  b.title = t.name; b.setAttribute('aria-label', 'Tema ' + t.name);
+  b.addEventListener('click', ()=>{
+    theme = t;
+    document.body.style.background = t.bg;
+    themesBox.querySelectorAll('.dot').forEach(d=>d.classList.remove('active'));
+    b.classList.add('active');
+  });
+  themesBox.appendChild(b);
+});
+
+// Compartir: el enlace lleva la frase, quien lo abre ve tu corazón
+document.getElementById('share').addEventListener('click', async ()=>{
+  const url = location.origin + location.pathname + '?palabra=' + encodeURIComponent(phrase);
+  const text = 'Te hice un corazón con estas palabras: "' + phrase + '" ❤️';
+  if(navigator.share){
+    try{ await navigator.share({title: 'Corazón 3D', text, url}); return; }catch(e){}
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + url), '_blank');
+});
+
+// Guardar imagen del corazón
+document.getElementById('shot').addEventListener('click', ()=>{
+  const a = document.createElement('a');
+  a.download = 'corazon-' + phrase.replace(/\s+/g, '-') + '.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+  toast('Imagen guardada ❤️');
+});
+
+// Frase desde el enlace compartido
+const fromUrl = new URLSearchParams(location.search).get('palabra');
+if(fromUrl) applyPhrase(fromUrl); else input.value = phrase;
+</script>
+</body>
+</html>
