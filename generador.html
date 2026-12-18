@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Creador — páginas con IA</title>
+<style>
+  :root{--bg:#070812;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);
+    --text:#f6f4ff;--muted:#b6b0d6;--a1:#8b5cf6;--a2:#38bdf8;--a3:#f472b6}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);overflow-x:hidden;
+    font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.65}
+  #bg{position:fixed;inset:0;z-index:-2;background:
+    radial-gradient(60vmax 60vmax at 15% 10%,color-mix(in srgb,var(--a1) 34%,transparent),transparent 65%),
+    radial-gradient(55vmax 55vmax at 88% 22%,color-mix(in srgb,var(--a2) 26%,transparent),transparent 65%),
+    radial-gradient(70vmax 70vmax at 50% 105%,color-mix(in srgb,var(--a3) 22%,transparent),transparent 65%),
+    var(--bg);
+    animation:breathe 14s ease-in-out infinite alternate}
+  @keyframes breathe{from{filter:hue-rotate(0deg) saturate(1)}to{filter:hue-rotate(24deg) saturate(1.18)}}
+  #particles{position:fixed;inset:0;z-index:-1;pointer-events:none}
+  #progress{position:fixed;top:0;left:0;height:4px;width:0;z-index:50;
+    background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3));border-radius:0 4px 4px 0}
+  /* ---------- Buscador ---------- */
+  #home{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:28px 22px;transition:opacity .6s,transform .6s,filter .6s}
+  #home.hide{opacity:0;transform:scale(1.06);filter:blur(10px);pointer-events:none;position:absolute;inset:0}
+  .badge{font-size:.74rem;font-weight:800;letter-spacing:3px;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:7px 16px;background:var(--card);
+    backdrop-filter:blur(12px);margin-bottom:24px}
+  h1.mega{font-size:clamp(2.7rem,11vw,5.6rem);line-height:1.02;letter-spacing:-1.5px;font-weight:900}
+  h1.mega .grad{background:linear-gradient(92deg,var(--a1),var(--a2),var(--a3));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{color:var(--muted);max-width:560px;margin:20px auto 34px;font-size:clamp(1rem,3.6vw,1.16rem)}
+  .search{width:min(640px,100%);display:flex;gap:10px;padding:8px;border-radius:999px;
+    background:rgba(255,255,255,.07);border:1px solid var(--line);backdrop-filter:blur(18px);
+    box-shadow:0 30px 70px rgba(0,0,0,.5)}
+  .search input{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--text);
+    font-size:1.05rem;padding:12px 18px;font-family:inherit}
+  .search input::placeholder{color:var(--muted)}
+  .search button{flex:none;border:none;cursor:pointer;color:#fff;font-weight:800;font-size:1rem;
+    padding:14px 26px;border-radius:999px;font-family:inherit;
+    background:linear-gradient(135deg,var(--a1),var(--a3));
+    box-shadow:0 14px 34px color-mix(in srgb,var(--a1) 55%,transparent);transition:transform .2s}
+  .search button:active{transform:scale(.95)}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:26px;max-width:620px}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;
+    padding:9px 17px;border-radius:999px;font-family:inherit;font-size:.92rem;backdrop-filter:blur(10px);
+    transition:transform .2s,border-color .2s}
+  .chip:hover{transform:translateY(-2px);border-color:var(--a2)}
+  /* ---------- Cargando ---------- */
+  #loading{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;
+    justify-content:center;gap:22px;background:rgba(5,5,14,.72);backdrop-filter:blur(14px);text-align:center;padding:24px}
+  #loading.on{display:flex}
+  .orb{width:92px;height:92px;border-radius:50%;position:relative;
+    background:radial-gradient(circle at 32% 30%,#fff,var(--a2) 34%,var(--a1) 68%,transparent 78%);
+    animation:pulse 1.15s ease-in-out infinite;box-shadow:0 0 70px color-mix(in srgb,var(--a1) 70%,transparent)}
+  @keyframes pulse{50%{transform:scale(1.14)}}
+  #loadStep{font-weight:700;font-size:1.1rem}
+  .loadbar{width:min(320px,80vw);height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  .loadbar i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3));transition:width .55s}
+  /* ---------- Página generada ---------- */
+  #page{display:none}
+  #page.on{display:block;animation:pageIn .8s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pageIn{from{opacity:0;transform:translateY(34px);filter:blur(8px)}}
+  #topbar{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:12px;
+    padding:14px 20px;background:rgba(7,8,18,.55);backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--line);transform:translateY(-110%);transition:transform .45s}
+  #topbar.on{transform:none}
+  #topbar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #topbar button{border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;
+    border-radius:999px;padding:9px 17px;font-family:inherit;font-weight:700}
+  .hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:110px 24px 70px;position:relative}
+  .hero .symbol{font-size:clamp(4.2rem,17vw,7.5rem);line-height:1;filter:drop-shadow(0 24px 44px rgba(0,0,0,.55));
+    animation:float 5s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-14px)}}
+  .hero h2{font-size:clamp(2.6rem,11.5vw,6rem);line-height:1.03;letter-spacing:-1.5px;font-weight:900;margin:22px 0 16px}
+  .hero .sub{color:var(--muted);font-size:clamp(1.02rem,4vw,1.3rem);max-width:640px}
+  .scroll-hint{margin-top:56px;color:var(--muted);font-size:.85rem;letter-spacing:2.5px;font-weight:700;
+    animation:hint 1.9s ease-in-out infinite}
+  @keyframes hint{50%{transform:translateY(9px);opacity:.55}}
+  .wrap{max-width:860px;margin:0 auto;padding:0 22px}
+  .bgimg{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:28px;pointer-events:none}
+  .bgimg img{width:100%;height:100%;object-fit:cover;opacity:.15;filter:blur(1.5px) saturate(1.15);
+    transform:scale(1.06)}
+  .bgimg::after{content:'';position:absolute;inset:0;
+    background:linear-gradient(180deg,var(--bg) 0%,transparent 22%,transparent 72%,var(--bg) 100%)}
+  .hero .bgimg{border-radius:0}
+  .hero .bgimg img{opacity:.22}
+  section.block{isolation:isolate}
+  .hero{isolation:isolate}
+  section.block{padding:64px 0;position:relative}
+  .num{font-size:5.4rem;font-weight:900;line-height:1;opacity:.14;position:absolute;top:26px;right:2px;
+    background:linear-gradient(180deg,var(--a2),transparent);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .kicker{font-size:.74rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;
+    background:linear-gradient(90deg,var(--a2),var(--a3));-webkit-background-clip:text;background-clip:text;color:transparent}
+  section.block h3{font-size:clamp(1.7rem,6.4vw,2.6rem);line-height:1.14;letter-spacing:-.6px;margin:10px 0 18px;font-weight:850}
+  section.block p{color:#ddd9f2;font-size:clamp(1rem,3.9vw,1.13rem);margin-bottom:16px;max-width:68ch}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px;margin-top:8px}
+  .fact{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;
+    backdrop-filter:blur(14px);transition:transform .3s,box-shadow .3s}
+  .fact:hover{transform:translateY(-6px);box-shadow:0 26px 50px rgba(0,0,0,.45)}
+  .fact .ico{font-size:1.8rem;margin-bottom:12px}
+  .fact p{color:#ddd9f2;font-size:.99rem;margin:0}
+  .timeline{margin-top:10px;border-left:2px solid var(--line);padding-left:26px;display:grid;gap:30px}
+  .event{position:relative}
+  .event::before{content:'';position:absolute;left:-34px;top:6px;width:14px;height:14px;border-radius:50%;
+    background:linear-gradient(135deg,var(--a2),var(--a3));box-shadow:0 0 18px var(--a2)}
+  .event b{display:block;font-size:1.08rem}
+  .event span{color:var(--muted);font-size:.96rem}
+  .closing{text-align:center;padding:90px 24px 120px}
+  .closing h3{font-size:clamp(1.9rem,7vw,3rem);letter-spacing:-.8px;margin-bottom:16px}
+  .closing p{color:var(--muted);max-width:560px;margin:0 auto 36px}
+  .cta{display:inline-block;border:none;cursor:pointer;color:#fff;font-weight:800;font-size:1.02rem;
+    padding:17px 34px;border-radius:999px;font-family:inherit;margin:5px;
+    background:linear-gradient(135deg,var(--a1),var(--a3));
+    box-shadow:0 18px 42px color-mix(in srgb,var(--a1) 55%,transparent);transition:transform .2s}
+  .cta:active{transform:scale(.96)}
+  .cta.ghost{background:var(--card);border:1px solid var(--line);box-shadow:none}
+  /* Letra por letra */
+  .ltr{display:inline-block;opacity:0;transform:translateY(.55em) rotate(2deg);filter:blur(7px);
+    transition:opacity .55s,transform .55s cubic-bezier(.2,.85,.25,1.15),filter .55s}
+  .revealed .ltr{opacity:1;transform:none;filter:none}
+  .rise{opacity:0;transform:translateY(42px) scale(.985);
+    transition:opacity .85s,transform .85s cubic-bezier(.2,.8,.2,1)}
+  .rise.revealed{opacity:1;transform:none}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,90px);z-index:60;
+    background:#1b1b2e;border:1px solid var(--a2);color:#fff;padding:13px 24px;border-radius:999px;
+    font-weight:700;transition:transform .4s;max-width:92vw;text-align:center}
+  #toast.show{transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+    .ltr,.rise{opacity:1;transform:none;filter:none}
+  }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="particles"></canvas>
+<div id="progress"></div>
+
+<main id="home">
+  <span class="badge">✨ INTELIGENCIA ARTIFICIAL · CREADOR DE PÁGINAS</span>
+  <h1 class="mega">Escribe un tema.<br><span class="grad">Yo creo la página.</span></h1>
+  <p class="lead">Busco la información, diseño la experiencia y construyo una página
+    editorial completa sobre lo que pidas, con animaciones letra por letra conforme bajas.</p>
+  <form class="search" id="searchForm">
+    <input id="topicInput" type="text" maxlength="60" autocomplete="off"
+      placeholder="Ej. los ajolotes, agujeros negros, mi barbería…">
+    <button type="submit">Crear ✨</button>
+  </form>
+  <div class="chips" id="chips"></div>
+  <button class="chip" id="keyBtn" type="button" style="margin-top:20px">🔑 Conectar IA gratis</button>
+</main>
+
+<div id="loading">
+  <div class="orb"></div>
+  <div id="loadStep">Buscando información…</div>
+  <div class="loadbar"><i id="loadFill"></i></div>
+</div>
+
+<div id="topbar"><b id="topTitle"></b><button id="newTopicBtn">＋ Nuevo tema</button></div>
+<article id="page"></article>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+let toastTimer;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3200);}
+
+/* ================= Base de conocimiento ================= */
+const KB=[
+{keys:['ajolote','axolotl'],symbol:'🦎',palette:['#0ea5a4','#38bdf8','#a3e635'],
+ title:'El ajolote',sub:'El animal mexicano que nunca crece, regenera su corazón y desafía a la ciencia.',
+ intro:'En los canales de Xochimilco vive una criatura que parece salida de un cuento: sonríe, conserva sus branquias de bebé toda la vida y puede reconstruir partes de su propio cuerpo. El ajolote no es solo un símbolo de México: es uno de los animales más extraordinarios del planeta.',
+ sections:[
+  ['Un bebé eterno','El ajolote presenta neotenia: alcanza la madurez sexual sin completar la metamorfosis. Conserva las branquias externas en forma de plumas, la aleta caudal y una vida completamente acuática, algo rarísimo entre los anfibios.',
+   'Su nombre viene del náhuatl āxōlōtl, que suele traducirse como "monstruo de agua". Para los mexicas estaba ligado a Xólotl, dios del atardecer y la transformación, que según el mito se convirtió en ajolote para escapar de la muerte.'],
+  ['El superpoder de regenerarse','Un ajolote puede regenerar patas completas, la cola, partes del corazón, la médula espinal e incluso zonas del cerebro, sin dejar cicatrices. Sus células vuelven a un estado parecido al embrionario y reconstruyen el tejido perdido con precisión.',
+   'Por eso los laboratorios de todo el mundo lo estudian: entender su regeneración podría cambiar la medicina humana, desde reparar corazones hasta curar lesiones de médula.'],
+  ['Un hogar que desaparece','Su hábitat natural es diminuto: los canales y humedales de Xochimilco, en la Ciudad de México. La contaminación, la urbanización y especies invasoras como la tilapia y la carpa lo han empujado al borde de la extinción en vida silvestre.',
+   'La paradoja es enorme: mientras en libertad quedan muy pocos, en acuarios y laboratorios del mundo hay cientos de miles. Salvarlo exige salvar su canal, no solo al animal.']],
+ facts:['Puede regenerar su corazón y partes de su cerebro sin cicatrices.','Nunca completa la metamorfosis: es un bebé toda su vida.','Su genoma es unas 10 veces más grande que el humano.','Aparece en el billete mexicano de 50 pesos.','Puede vivir más de 15 años en buenas condiciones.'],
+ timeline:[['Época mexica','El ajolote se asocia con el dios Xólotl y forma parte de la dieta y la mitología del Valle de México.'],
+  ['1864','Ejemplares llegan a París y la especie se da a conocer a la ciencia europea.'],
+  ['Siglo XX','Se convierte en animal modelo de laboratorio en todo el mundo.'],
+  ['2018','Se secuencia su genoma gigante, clave para estudiar la regeneración.'],
+  ['Hoy','Proyectos en Xochimilco buscan regresarlo a canales restaurados.']],
+ closing:'El ajolote nos recuerda que la naturaleza todavía guarda milagros, pero también que los milagros necesitan un hogar. Proteger Xochimilco es proteger una de las historias más asombrosas de la evolución.'},
+{keys:['agujero negro','espacio','universo','estrella','galaxia','astronomia'],symbol:'🕳️',palette:['#7c3aed','#38bdf8','#f472b6'],
+ title:'Agujeros negros',sub:'Los lugares donde la gravedad gana, el tiempo se dobla y la luz no puede escapar.',
+ intro:'Un agujero negro es una región del espacio donde tanta masa se concentra en tan poco volumen que nada, ni siquiera la luz, puede salir. No son aspiradoras cósmicas: son la consecuencia extrema de la gravedad descrita por Einstein.',
+ sections:[
+  ['Cómo nace un monstruo','Cuando una estrella muy masiva muere, su núcleo puede colapsar bajo su propio peso hasta formar un agujero negro estelar. En el centro de casi cada galaxia hay uno supermasivo, con millones o miles de millones de veces la masa del Sol.',
+   'El nuestro, Sagitario A*, está a unos 26,000 años luz y contiene la masa de unos 4 millones de soles, aunque es sorprendentemente tranquilo comparado con otros.'],
+  ['El horizonte de eventos','El borde del agujero negro se llama horizonte de eventos: cruzarlo es un viaje sin regreso. Desde fuera, veríamos a alguien caer cada vez más lento, congelado en el tiempo, por la dilatación temporal gravitatoria.',
+   'Dentro, las ecuaciones apuntan a una singularidad donde la densidad se vuelve infinita y nuestras teorías actuales se rompen. Ahí, la física todavía no tiene la última palabra.'],
+  ['La primera foto de lo invisible','En 2019, el Telescopio del Horizonte de Sucesos publicó la primera imagen de un agujero negro, el de la galaxia M87: un anillo de luz naranja alrededor de una sombra perfecta. En 2022 llegó la foto del nuestro.',
+   'No fotografiamos el agujero, sino el gas incandescente que gira a su alrededor a velocidades cercanas a la de la luz. Es, literalmente, la sombra de la gravedad.']],
+ facts:['Si el Sol se volviera agujero negro, mediría solo unos 6 km de diámetro.','El tiempo pasa más lento cerca de un agujero negro.','Algunos lanzan chorros de materia a casi la velocidad de la luz.','Se evaporan lentamente por la radiación de Hawking.','Hay uno en el centro de casi cada galaxia.'],
+ timeline:[['1915','Einstein publica la relatividad general; meses después aparecen las primeras soluciones de agujero negro.'],
+  ['1960s','Se acuña el término "agujero negro" y se detectan candidatos con rayos X.'],
+  ['2015','Se detectan por primera vez ondas gravitacionales de dos agujeros negros chocando.'],
+  ['2019','Primera imagen directa de un agujero negro, en M87.'],
+  ['2022','Primera imagen de Sagitario A*, el del centro de la Vía Láctea.']],
+ closing:'Los agujeros negros son el laboratorio definitivo del universo: ahí se encuentran la gravedad, el tiempo y lo desconocido. Cada foto y cada onda detectada nos acerca a entender las reglas más profundas de la realidad.'},
+{keys:['dinosaurio','tiranosaurio','jurasic','fosil'],symbol:'🦖',palette:['#65a30d','#f59e0b','#dc2626'],
+ title:'Dinosaurios',sub:'Dominaron la Tierra 165 millones de años… y las aves son su herencia viva.',
+ intro:'Mucho antes de las ciudades, los mamíferos y hasta las flores, los dinosaurios gobernaban cada continente. Su historia no terminó con un meteorito: se transformó, y hoy vuela sobre nuestras cabezas.',
+ sections:[
+  ['Un imperio de 165 millones de años','Los dinosaurios aparecieron hace unos 240 millones de años y se diversificaron en miles de especies: gigantes de cuello largo como el Argentinosaurus, depredadores como el Tiranosaurio rex y pequeños corredores emplumados.',
+   'Para dimensionarlo: entre el T. rex y el Stegosaurus hay más tiempo que entre el T. rex y nosotros. El Stegosaurus ya era un fósil antiquísimo cuando el T. rex caminaba.'],
+  ['Plumas, colores y sangre caliente','Los fósiles recientes muestran que muchos dinosaurios tenían plumas, crestas de colores y probablemente metabolismo activo. El T. rex pudo tener algo de plumaje, y el Velociraptor real era del tamaño de un pavo, cubierto de plumas.',
+   'La imagen del reptil lento y gris quedó atrás: eran animales dinámicos, sociales en algunos casos, y mucho más parecidos a las aves que a los lagartos.'],
+  ['El día que cayó el cielo','Hace 66 millones de años, un asteroide de unos 10 km golpeó la península de Yucatán. El impacto, los incendios, el invierno global y el colapso de las cadenas alimentarias extinguieron a los dinosaurios no aviares.',
+   'Sobrevivieron los pequeños, los que podían volar, esconderse y comer de todo: las aves. Cada paloma, águila o colibrí es, en sentido estricto, un dinosaurio.']],
+ facts:['Las aves son dinosaurios vivos.','El T. rex vivió más cerca de nosotros que del Stegosaurus.','El Argentinosaurus pudo pesar como 12 elefantes.','Muchos dinosaurios tenían plumas de colores.','El cráter del impacto está en Yucatán, México.'],
+ timeline:[['240 millones de años','Aparecen los primeros dinosaurios.'],
+  ['150 millones de años','Época del Stegosaurus y los gigantes de cuello largo.'],
+  ['68 millones de años','El Tiranosaurio rex domina Norteamérica.'],
+  ['66 millones de años','El asteroide de Yucatán extingue a los dinosaurios no aviares.'],
+  ['Hoy','Más de 11,000 especies de aves continúan su linaje.']],
+ closing:'Los dinosaurios no son solo huesos en un museo: son la prueba de que la vida se reinventa. Dominaron el mundo, cayeron en un día y aun así siguen aquí, cantando cada mañana.'},
+{keys:['barberia','barber','corte de pelo','peluqueria'],symbol:'💈',palette:['#b45309','#dc2626','#f59e0b'],
+ title:'La barbería',sub:'Más que un corte: el ritual, la navaja, la conversación y el estilo que se hereda.',
+ intro:'La barbería es uno de los oficios más antiguos del mundo y, a la vez, uno de los espacios sociales más vivos. Entre navajas, espejos y buena plática, un corte de pelo se convierte en identidad.',
+ sections:[
+  ['Un oficio milenario','Los barberos ya existían en el antiguo Egipto y en Grecia y Roma eran centros de noticias y debate. Durante siglos también fueron cirujanos menores: de ahí viene el poste de rayas rojas y blancas, símbolo de sangre y vendajes.',
+   'Ese poste giratorio sigue anunciando lo mismo que hace siglos: aquí se cuida la imagen y se conversa sin prisa.'],
+  ['La técnica detrás del estilo','Un buen corte combina geometría y ojo: degradados (fades) que se funden sin líneas, contornos limpios con navaja, textura con tijera y acabado con productos según el tipo de cabello.',
+   'La barba se trabaja con toalla caliente, aceites y navaja libre, un ritual que convierte el arreglo en experiencia y no solo en trámite.'],
+  ['El club del barrio','La barbería moderna recuperó su papel de punto de encuentro: música, deporte en la pantalla, consejos y confianza. Reservar en línea, pagar sin efectivo y cuidar la experiencia son parte del nuevo oficio.',
+   'Al final, el cliente no regresa solo por el corte: regresa por cómo se siente al salir, con la cabeza en alto.']],
+ facts:['El poste de barbero viene de cuando también hacían cirugías menores.','La navaja libre sigue siendo el acabado más preciso para contornos.','Un fade perfecto no debe mostrar ninguna línea.','La toalla caliente abre el poro y suaviza la barba.','Las barberías fueron centros de noticias en la antigüedad.'],
+ timeline:[['Antiguo Egipto','Los barberos atienden a faraones y sacerdotes.'],
+  ['Grecia y Roma','Las barberías son centros sociales y de debate.'],
+  ['Edad Media','Barbero y cirujano son el mismo oficio; nace el poste de rayas.'],
+  ['Siglo XX','La navaja de seguridad y la máquina eléctrica transforman el taller.'],
+  ['Hoy','Reservas en línea y experiencia premium conviven con el ritual clásico.']],
+ closing:'Una barbería vende confianza. Corte a corte, conversación a conversación, se construye el lugar al que siempre quieres volver.'},
+{keys:['musica','cuarteto','rock','cancion','spotify'],symbol:'🎧',palette:['#db2777','#8b5cf6','#38bdf8'],
+ title:'La música',sub:'El lenguaje que no necesita traducción: ritmo, memoria y emoción pura.',
+ intro:'Antes de la escritura, ya había ritmo. La música acompaña a la humanidad en rituales, guerras, amores y duelos, y hoy cabe entera en el bolsillo. Entenderla es entender cómo funciona nuestro cerebro y nuestra cultura.',
+ sections:[
+  ['Por qué nos mueve','El cerebro predice el ritmo y libera dopamina cuando la canción cumple o sorprende esa expectativa. Por eso un estribillo bien construido se siente como una recompensa y una letra ingeniosa se queda pegada por días.',
+   'Las canciones que amamos en la adolescencia se graban más hondo: la memoria musical está atada a la identidad que estábamos formando.'],
+  ['Letras que piensan','Hay música para bailar y música para escuchar con atención: bandas como El Cuarteto de Nos convirtieron la ironía, el juego de palabras y la crítica social en canciones que se cantan y se analizan a la vez.',
+   'Esa tradición de letristas —del rock en español al rap— demuestra que una canción puede ser pegajosa y profunda al mismo tiempo.'],
+  ['Del vinilo al algoritmo','Pasamos de comprar discos a rentar millones de canciones por streaming. El algoritmo recomienda, pero el gusto sigue siendo personal: tus playlists cuentan tu historia mejor que cualquier biografía.',
+   'El reto de hoy no es encontrar música, es elegirla. Curar tu propia biblioteca es, otra vez, un acto de identidad.']],
+ facts:['Escuchar tu canción favorita libera dopamina, como comer algo rico.','Las canciones de tu adolescencia se recuerdan toda la vida.','El ritmo puede sincronizar los latidos de quienes escuchan juntos.','Hay más canciones en streaming que tiempo para oírlas todas.','La música activa casi todo el cerebro a la vez.'],
+ timeline:[['Hace 40,000 años','Flautas de hueso: los instrumentos más antiguos conocidos.'],
+  ['Siglo XV','La imprenta permite difundir partituras por Europa.'],
+  ['1877','Edison graba el primer sonido: nace la música grabada.'],
+  ['1982','El CD lleva la música digital a las casas.'],
+  ['Hoy','El streaming pone millones de canciones en cada bolsillo.']],
+ closing:'La música es memoria que se puede reproducir. Cada playlist es una autobiografía, y cada canción nueva, una oportunidad de sentir algo por primera vez.'},
+{keys:['futbol','soccer','mundial','gol'],symbol:'⚽',palette:['#16a34a','#eab308','#0284c7'],
+ title:'El fútbol',sub:'El deporte que detiene países: 22 jugadores, un balón y miles de millones mirando.',
+ intro:'Ningún espectáculo reúne a tanta gente como un Mundial de fútbol. Es simple de entender, imposible de dominar por completo y capaz de convertir un barrio entero en una sola garganta.',
+ sections:[
+  ['Simple y perfecto','Dos porterías, un balón y la regla de no usar las manos: con eso basta para jugar en cualquier calle del planeta. Esa sencillez explica que sea el deporte más popular, con unos 3,500 millones de seguidores.',
+   'Y sin embargo, dentro de esa simpleza caben tácticas infinitas: presión alta, posesión, contraataque y sistemas que evolucionan cada década.'],
+  ['Identidad y pertenencia','Un club es herencia familiar y orgullo de barrio o de país. Las rivalidades clásicas mueven emociones que ningún otro entretenimiento logra, porque el equipo representa quién eres.',
+   'Por eso un gol en el minuto 90 se recuerda décadas: no es solo deporte, es memoria colectiva.'],
+  ['La industria del balón','El fútbol mueve miles de millones en derechos de televisión, patrocinios y fichajes. La tecnología —VAR, análisis de datos, GPS en los chalecos— convive con la pasión de la tribuna.',
+   'El equilibrio entre negocio y esencia es el gran debate moderno del deporte rey.']],
+ facts:['Es el deporte más popular del mundo.','Un Mundial reúne a más audiencia que cualquier otro evento.','El gol más rápido en un Mundial tardó 11 segundos.','Pelé ganó tres Copas del Mundo.','Se juega en todos los países del planeta.'],
+ timeline:[['1863','Se funda la primera asociación de fútbol en Inglaterra y se escriben las reglas.'],
+  ['1930','Primer Mundial, en Uruguay.'],
+  ['1970','Brasil de Pelé gana su tercer título y se queda la copa Jules Rimet.'],
+  ['1986','Maradona y el Mundial de México quedan en la historia.'],
+  ['Hoy','Datos, VAR y streaming transforman cómo se juega y se mira.']],
+ closing:'El fútbol seguirá siendo el idioma universal de la emoción compartida. Mientras haya un balón y un espacio, habrá un partido esperando.'}
+];
+const SUGGESTIONS=['los ajolotes','agujeros negros','dinosaurios','mi barbería','la música','fútbol','el océano','la Revolución Mexicana'];
+
+/* ================= Generador ================= */
+function paletteFor(topic){
+  const t=topic.toLowerCase();
+  const rules=[[/oc[eé]ano|mar|agua|playa|rio|río/,['#0369a1','#06b6d4','#2dd4bf'],'🌊'],
+   [/fuego|volc[aá]n|sol|desierto/,['#dc2626','#f97316','#facc15'],'🔥'],
+   [/bosque|planta|naturaleza|selva|flor/,['#15803d','#84cc16','#facc15'],'🌿'],
+   [/espacio|estrella|luna|planeta|galaxia/,['#6d28d9','#38bdf8','#f472b6'],'🚀'],
+   [/amor|coraz[oó]n|romance/,['#e11d48','#f472b6','#fb923c'],'❤️'],
+   [/tecnolog|robot|inteligencia|computa|videojuego|gaming/,['#2563eb','#06b6d4','#a78bfa'],'🤖'],
+   [/historia|revoluci|guerra|imperio|m[eé]xico/,['#b45309','#dc2626','#f59e0b'],'🏛️'],
+   [/comida|taco|cocina|receta/,['#ea580c','#facc15','#84cc16'],'🌮'],
+   [/arte|pintura|cine|libro|poes/,['#9333ea','#ec4899','#f59e0b'],'🎨'],
+   [/animal|perro|gato|le[oó]n/,['#d97706','#84cc16','#38bdf8'],'🐾']];
+  for(const [re,pal,sym] of rules) if(new RegExp('\\b(?:'+re.source+')\\b','i').test(t)) return {palette:pal,symbol:sym};
+  let h=0; for(const c of t) h=(h*31+c.charCodeAt(0))%360;
+  return {palette:[`hsl(${h},80%,62%)`,`hsl(${(h+70)%360},85%,62%)`,`hsl(${(h+150)%360},85%,65%)`],symbol:'✨'};
+}
+function genericContent(topic){
+  const T=cap(topic), {palette,symbol}=paletteFor(topic);
+  const de=/^el\s/i.test(topic)?'del '+topic.slice(3):'de '+topic;
+  return {symbol,palette,title:T,
+   sub:`Todo lo que hace fascinante ${de}: su historia, sus secretos y por qué importa.`,
+   intro:`Hablar ${de} es abrir una puerta: detrás hay historia, personajes, datos que sorprenden y preguntas que todavía buscan respuesta. Esta página reúne lo esencial para entenderlo y disfrutarlo, paso a paso, conforme bajas.`,
+   sections:[
+    [`Qué es ${topic}`,`En pocas palabras, ${topic} es un tema que combina origen, evolución y un impacto real en la vida de muchas personas. Para entenderlo hay que empezar por lo básico: de dónde viene, qué lo hace distinto y por qué sigue dando de qué hablar.`,
+     `Quienes lo conocen a fondo coinciden en algo: entre más se estudia ${topic}, más capas aparecen. Lo que parece simple por fuera esconde detalles que solo se ven con calma.`],
+    ['Su historia',`La historia ${de} no es una línea recta: tiene comienzos humildes, momentos de auge, crisis que casi lo apagan y regresos inesperados. Cada etapa dejó una huella que todavía se nota hoy.`,
+     `Conocer ese recorrido cambia la forma de verlo. Lo que hoy damos por hecho fue, en su momento, una apuesta arriesgada de personas que creyeron antes que nadie.`],
+    ['Por qué importa hoy',`Hoy, ${topic} sigue presente porque conecta con cosas que nos importan: identidad, curiosidad, comunidad o simplemente el placer de aprender algo nuevo. Su influencia se ve en conversaciones, en cultura y en decisiones cotidianas.`,
+     `Y su futuro está abierto: nuevas ideas y nuevas generaciones lo están reinventando, así que la historia de ${topic} todavía se está escribiendo.`]],
+   facts:[`El origen ${de} es más antiguo de lo que la mayoría imagina.`,
+    `Hay comunidades enteras dedicadas a estudiar y compartir ${topic}.`,
+    `Cada año aparecen datos nuevos que cambian lo que creíamos saber.`,
+    `Su influencia se nota en el lenguaje y la cultura popular.`,
+    `Empezar a explorarlo no requiere equipo ni experiencia: solo curiosidad.`],
+   timeline:[['Los orígenes',`Primeras señales y antecedentes ${de}.`],
+    ['El despegue','El momento en que empieza a conocerse más allá de su círculo inicial.'],
+    ['La época dorada','Su etapa de mayor influencia y reconocimiento.'],
+    ['La transformación','Cambios que lo obligan a reinventarse.'],
+    ['Hoy','Su presente y las preguntas que siguen abiertas.']],
+   closing:`${T} es de esos temas que premian la curiosidad: cada respuesta trae una pregunta nueva. Si esta página te dejó con ganas de saber más, ya cumplió su misión.`};
+}
+function contentFor(topic){
+  const t=topic.toLowerCase();
+  const hit=KB.find(k=>k.keys.some(key=>t.includes(key)));
+  return hit||genericContent(topic.trim());
+}
+
+/* ================= IA real (llave gratuita del usuario) ================= */
+const AI_PROMPT=topic=>`Eres un redactor editorial experto. Crea el contenido de una página web en español sobre el tema: "${topic}".
+Responde ÚNICAMENTE con un objeto JSON válido, sin markdown ni explicaciones, con esta forma exacta:
+{"title":"título corto e impactante","sub":"subtítulo de una línea","symbol":"un solo emoji que represente el tema",
+"intro":"introducción de 3 a 4 frases con información real y precisa",
+"sections":[["título de sección","párrafo real y profundo","segundo párrafo real"],["...","...","..."],["...","...","..."]],
+"facts":["dato curioso real 1","dato 2","dato 3","dato 4","dato 5"],
+"timeline":[["fecha o época","qué pasó"],["...","..."],["...","..."],["...","..."],["...","..."]],
+"closing":"conclusión de 2 a 3 frases"}
+Todo el contenido debe ser información real, específica y verificable sobre el tema, nada genérico.`;
+function validAI(c){
+  return c && c.title && c.sub && c.intro && Array.isArray(c.sections) && c.sections.length>=3 &&
+    c.sections.every(x=>Array.isArray(x)&&x.length>=3) &&
+    Array.isArray(c.facts) && c.facts.length>=3 &&
+    Array.isArray(c.timeline) && c.timeline.length>=3 && c.closing;
+}
+async function fetchAI(topic){
+  const key=localStorage.getItem('creador_ai_key');
+  if(!key) return null;
+  const withTimeout=(url,opts,ms=22000)=>{
+    const ctl=new AbortController();
+    const id=setTimeout(()=>ctl.abort(),ms);
+    return fetch(url,{...opts,signal:ctl.signal}).finally(()=>clearTimeout(id));
+  };
+  let text=null;
+  if(key.startsWith('gsk_')){
+    const r=await withTimeout('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:'llama-3.3-70b-versatile',temperature:.7,
+        messages:[{role:'user',content:AI_PROMPT(topic)}]})});
+    if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error('Groq '+r.status+': '+(e.error?.message||'error')); }
+    text=(await r.json()).choices?.[0]?.message?.content;
+  } else {
+    const models=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-latest','gemini-2.5-flash-lite'];
+    let lastErr=null;
+    for(const model of models){
+      const r=await withTimeout('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(key),{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({contents:[{parts:[{text:AI_PROMPT(topic)}]}],
+          generationConfig:{temperature:.7,responseMimeType:'application/json'}})});
+      if(r.ok){ text=(await r.json()).candidates?.[0]?.content?.parts?.[0]?.text; break; }
+      const e=await r.json().catch(()=>({}));
+      lastErr=new Error('Gemini '+r.status+': '+(e.error?.message||'error'));
+      if(r.status!==404) throw lastErr;
+    }
+    if(!text && lastErr) throw lastErr;
+  }
+  if(!text) throw new Error('sin respuesta');
+  const c=JSON.parse(text.replace(/```json|```/g,'').trim());
+  if(!validAI(c)) throw new Error('formato inválido');
+  c.symbol=(c.symbol||'✨').slice(0,4);
+  c.palette=paletteFor(topic).palette;
+  return c;
+}
+function refreshKeyBtn(){
+  $('keyBtn').textContent=localStorage.getItem('creador_ai_key')
+    ?'🤖 IA conectada · tocar para cambiar llave':'🔑 Conectar IA gratis';
+}
+$('keyBtn').addEventListener('click',()=>{
+  const current=localStorage.getItem('creador_ai_key')||'';
+  const key=prompt('Pega tu llave gratuita de IA (Gemini o Groq).\n\nGemini gratis: aistudio.google.com/apikey\nGroq gratis: console.groq.com/keys\n\nLa llave se guarda solo en tu celular.',current);
+  if(key===null) return;
+  if(key.trim()){ localStorage.setItem('creador_ai_key',key.trim()); toast('IA conectada 🤖 Ahora cada tema trae información real'); }
+  else { localStorage.removeItem('creador_ai_key'); toast('Llave borrada'); }
+  refreshKeyBtn();
+});
+refreshKeyBtn();
+
+/* ================= Imágenes del tema (Wikimedia) ================= */
+async function fetchImages(topic){
+  const clean=topic.replace(/^(los|las|el|la|un|una)\s+/i,'');
+  const url='https://es.wikipedia.org/w/api.php?action=query&generator=search'+
+    '&gsrsearch='+encodeURIComponent(clean)+'&gsrnamespace=6&gsrlimit=14'+
+    '&prop=imageinfo&iiprop=url&iiurlwidth=1200&format=json&origin=*';
+  const ctl=new AbortController(); const id=setTimeout(()=>ctl.abort(),9000);
+  try{
+    const r=await fetch(url,{signal:ctl.signal});
+    if(!r.ok) return [];
+    const d=await r.json();
+    const pages=Object.values(d.query?.pages||{}).sort((a,b)=>(a.index||99)-(b.index||99));
+    return pages.map(p=>p.imageinfo?.[0]?.thumburl).filter(u=>u&&/\.(jpg|jpeg|png)/i.test(u)).slice(0,7);
+  }catch(e){ return []; }
+  finally{ clearTimeout(id); }
+}
+
+/* ================= Render ================= */
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('revealed'); observer.unobserve(e.target);} });
+},{threshold:.18,rootMargin:'0px 0px -6% 0px'});
+function letters(text,step=16){
+  let i=0;
+  return text.split(' ').map(word=>{
+    const wrap=word.length>14?'':'white-space:nowrap;';
+    return '<span style="display:inline-block;'+wrap+'">'+
+    [...word].map(ch=>`<span class="ltr" style="transition-delay:${Math.min(i++*step,1400)}ms">${esc(ch)}</span>`).join('')+
+    '</span>';
+  }).join(' ');
+}
+function render(topic,prepared,images=[]){
+  const c=prepared||contentFor(topic);
+  document.documentElement.style.setProperty('--a1',c.palette[0]);
+  document.documentElement.style.setProperty('--a2',c.palette[1]);
+  document.documentElement.style.setProperty('--a3',c.palette[2]);
+  document.title=c.title+' — Creador';
+  $('topTitle').textContent=c.symbol+' '+c.title;
+  const facts=c.facts.map((f,i)=>`<div class="fact rise" style="transition-delay:${i*120}ms">
+      <div class="ico">${['💡','🔎','⭐','🧠','🚀'][i%5]}</div><p>${esc(f)}</p></div>`).join('');
+  const events=c.timeline.map(([when,what],i)=>`<div class="event rise" style="transition-delay:${i*110}ms">
+      <b>${esc(when)}</b><span>${esc(what)}</span></div>`).join('');
+  const bg=i=>images[i]?`<div class="bgimg"><img src="${esc(images[i])}" alt="" loading="lazy"></div>`:'';
+  const sections=c.sections.map((s,i)=>`
+    <section class="block">${bg(i+1)}
+      <div class="num">0${i+1}</div>
+      <div class="kicker">Capítulo ${i+1}</div>
+      <h3 class="letters">${letters(s[0],22)}</h3>
+      <p class="letters">${letters(s[1],7)}</p>
+      <p class="letters">${letters(s[2],7)}</p>
+    </section>`).join('');
+  $('page').innerHTML=`
+    <header class="hero">${bg(0)}
+      <div class="symbol">${c.symbol}</div>
+      <h2 class="letters">${letters(c.title,34)}</h2>
+      <p class="sub letters">${letters(c.sub,10)}</p>
+      <div class="scroll-hint">BAJA Y LEE ↓</div>
+    </header>
+    <div class="wrap">
+      <section class="block">${bg(4)}
+        <div class="kicker">Introducción</div>
+        <p class="letters" style="font-size:clamp(1.12rem,4.4vw,1.35rem)">${letters(c.intro,8)}</p>
+      </section>
+      ${sections}
+      <section class="block">${bg(5)}
+        <div class="kicker">Para sorprender</div>
+        <h3 class="letters">${letters('Datos que no sabías',22)}</h3>
+        <div class="facts">${facts}</div>
+      </section>
+      <section class="block">${bg(6)}
+        <div class="kicker">Línea de tiempo</div>
+        <h3 class="letters">${letters('Su historia en 5 momentos',22)}</h3>
+        <div class="timeline">${events}</div>
+      </section>
+    </div>
+    <footer class="closing">
+      <h3 class="letters">${letters('En conclusión',26)}</h3>
+      <p class="letters">${letters(c.closing,8)}</p>
+      <button class="cta" id="againBtn">✨ Crear otra página</button>
+      <button class="cta ghost" id="shareBtn">🔗 Copiar enlace</button>
+    </footer>`;
+  document.querySelectorAll('.letters,.rise').forEach(el=>observer.observe(el));
+  $('againBtn').addEventListener('click',backHome);
+  $('shareBtn').addEventListener('click',async()=>{
+    const url=location.href;
+    try{ await navigator.clipboard.writeText(url); toast('Enlace copiado 🔗'); }
+    catch(e){ toast(url); }
+  });
+}
+function backHome(){
+  $('page').classList.remove('on'); $('page').innerHTML='';
+  $('topbar').classList.remove('on');
+  $('home').classList.remove('hide');
+  history.replaceState(null,'',location.pathname);
+  document.title='Creador — páginas con IA';
+  document.documentElement.style.setProperty('--a1','#8b5cf6');
+  document.documentElement.style.setProperty('--a2','#38bdf8');
+  document.documentElement.style.setProperty('--a3','#f472b6');
+  window.scrollTo({top:0});
+  setTimeout(()=>$('topicInput').focus(),350);
+}
+const STEPS=['Buscando información…','Analizando fuentes…','Escribiendo el contenido…','Diseñando tu página…'];
+let creating=false;
+function create(topic){
+  if(creating) return;
+  topic=topic.trim();
+  if(!topic){ toast('Escribe un tema primero ✨'); $('topicInput').focus(); return; }
+  creating=true; const startedAt=Date.now();
+  $('loading').classList.add('on');
+  let i=0;
+  $('loadStep').textContent=STEPS[0]; $('loadFill').style.width='18%';
+  const tick=setInterval(()=>{
+    i++;
+    if(i<STEPS.length){ $('loadStep').textContent=STEPS[i];
+      $('loadFill').style.width=(18+i*27)+'%'; }
+  },520);
+  (async()=>{
+    let prepared=null, images=[];
+    const imgPromise=fetchImages(topic).then(x=>images=x).catch(()=>{});
+    try{ prepared=await fetchAI(topic); }
+    catch(e){ toast('IA: '+String(e.message||e).slice(0,140)); }
+    await imgPromise;
+    const wait=Math.max(0,2150-(Date.now()-startedAt));
+    await new Promise(r=>setTimeout(r,wait));
+    clearInterval(tick);
+    render(topic,prepared,images);
+    $('home').classList.add('hide');
+    $('page').classList.add('on');
+    $('loading').classList.remove('on');
+    history.replaceState(null,'','?tema='+encodeURIComponent(topic));
+    window.scrollTo({top:0});
+  })().catch(e=>{
+    clearInterval(tick);
+    $('loading').classList.remove('on');
+    toast('Algo falló: '+String(e.message||e).slice(0,120));
+  }).finally(()=>{ creating=false; });
+}
+$('searchForm').addEventListener('submit',e=>{e.preventDefault();create($('topicInput').value);});
+$('newTopicBtn').addEventListener('click',backHome);
+SUGGESTIONS.forEach(s=>{
+  const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=s;
+  b.addEventListener('click',()=>{ $('topicInput').value=s; create(s); });
+  $('chips').appendChild(b);
+});
+/* Barra superior y progreso */
+addEventListener('scroll',()=>{
+  const max=document.documentElement.scrollHeight-innerHeight;
+  $('progress').style.width=(max>0?scrollY/max*100:0)+'%';
+  $('topbar').classList.toggle('on',$('page').classList.contains('on')&&scrollY>innerHeight*.75);
+},{passive:true});
+/* Partículas */
+const cv=$('particles'),cx=cv.getContext('2d');
+let W,H,parts=[],pointer={x:-999,y:-999};
+function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;
+  parts=Array.from({length:Math.min(90,W/9)},()=>({x:Math.random()*W,y:Math.random()*H,
+    r:Math.random()*2+.5,vx:(Math.random()-.5)*.25,vy:-Math.random()*.35-.08,o:Math.random()*.6+.15}));}
+addEventListener('resize',resize);resize();
+addEventListener('pointermove',e=>{pointer.x=e.clientX;pointer.y=e.clientY;},{passive:true});
+(function drawParts(){
+  cx.clearRect(0,0,W,H);
+  for(const p of parts){
+    const dx=p.x-pointer.x,dy=p.y-pointer.y,d=Math.hypot(dx,dy);
+    if(d<130&&d>0){p.x+=dx/d*1.1;p.y+=dy/d*1.1;}
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.y<-6){p.y=H+6;p.x=Math.random()*W;}
+    if(p.x<-6)p.x=W+6; if(p.x>W+6)p.x=-6;
+    cx.globalAlpha=p.o;cx.fillStyle='#fff';
+    cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.29);cx.fill();
+  }
+  cx.globalAlpha=1;
+  requestAnimationFrame(drawParts);
+})();
+/* Tema desde la URL */
+const fromUrl=new URLSearchParams(location.search).get('tema');
+if(fromUrl){ $('topicInput').value=fromUrl; create(fromUrl); }
+</script>
+</body>
+</html>
